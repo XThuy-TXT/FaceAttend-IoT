@@ -8,7 +8,10 @@ App làm dạng **PWA (Progressive Web App)**: mở bằng trình duyệt rồi 
 ## Chức năng
 | Mã | Chức năng | Yêu cầu |
 |---|---|---|
-| A-01 | Đăng nhập bằng mã nhân viên (nhớ trên máy) | FR-12 |
+| A-01 | Đăng nhập bằng mã nhân viên + mật khẩu, token 12 giờ (bản 2) | FR-12, FR-13 |
+| A-07 | Xin nghỉ phép, xem số phép còn, huỷ đơn chờ (bản 2) | FR-19 |
+| A-08 | Xem phiếu lương theo tháng (bản 2) | FR-21 |
+| A-09 | Xem lịch ca 14 ngày, đổi mật khẩu, đặt PIN cửa (bản 2) | FR-17, FR-23 |
 | A-02 | Thẻ "Hôm nay": giờ vào, giờ ra, nhãn Đúng giờ/Đi muộn kèm số phút | FR-10 |
 | A-03 | Chấm công bằng khuôn mặt (camera trước, gửi ảnh mỗi 1,5 s, dừng khi nhận diện xong) | FR-05, FR-07, FR-12 |
 | A-04 | Cảnh báo nếu khuôn mặt nhận ra **không phải** người đang đăng nhập (chống chấm hộ) | FR-12 |
@@ -18,7 +21,7 @@ App làm dạng **PWA (Progressive Web App)**: mở bằng trình duyệt rồi 
 
 ## Giới hạn
 - Trình duyệt điện thoại chỉ cho dùng camera trên **HTTPS** hoặc `localhost`. Khi demo trong LAN qua `http://192.168.x.x` thì vẫn xem được công nhưng không chụp được (xem cách bật HTTPS trong tài liệu triển khai).
-- Đăng nhập bằng mã nhân viên là mức đơn giản cho demo. Bản thật cần mật khẩu hoặc OTP (backlog TASK-APP-02).
+- Bản 2 đã có mật khẩu + token (ADR-007). Chưa có OTP và chưa giới hạn số lần đăng nhập sai (TASK-HR-16).
 
 ## Hai phiên bản app
 | | PWA (`mobile/`) | **App Android native** (`mobile_flutter/`) |

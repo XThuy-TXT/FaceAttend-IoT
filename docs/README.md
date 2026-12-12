@@ -22,6 +22,7 @@
 - 9. [Mã nguồn mở đã dùng & phát triển thêm](09-ma-nguon-mo-su-dung.md)
 - 10. [Báo cáo kiểm thử](10-bao-cao-kiem-thu.md)
 - 11. [Mô phỏng phần cứng: bo mạch ảo + Wokwi](11-mo-phong-phan-cung/README.md)
+- 12. **Quản lý nhân viên + trạm phần cứng RFID** (bản 2): [mô tả](12-quan-ly-nhan-vien/01-mo-ta.md) · [thiết kế](12-quan-ly-nhan-vien/02-thiet-ke.md) · [triển khai](12-quan-ly-nhan-vien/03-trien-khai.md) · [kiểm thử](12-quan-ly-nhan-vien/04-kiem-thu.md)
 
 ## Project AI
 [`../.ai/AGENTS.md`](../.ai/AGENTS.md): điểm bắt đầu cho người tiếp quản và trợ lý AI.

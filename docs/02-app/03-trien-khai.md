@@ -3,7 +3,7 @@
 App được **server phục vụ sẵn** tại `/m/`, không phải build gì thêm.
 
 ## Trên máy tính (thử nhanh)
-Chạy `run_server.bat` rồi mở `http://127.0.0.1:8000/m/`. Bấm F12 → *Toggle device toolbar* để xem ở khung điện thoại. Nhập mã, ví dụ `NV001` (có sẵn khi chạy dữ liệu mẫu).
+Chạy `run_server.bat` rồi mở `http://127.0.0.1:8000/m/`. Bấm F12 → *Toggle device toolbar* để xem ở khung điện thoại. Đăng nhập mã `NV001`, mật khẩu `123456` (có sẵn khi chạy dữ liệu mẫu; app nhắc đổi mật khẩu).
 
 ## Trên điện thoại (cùng WiFi với máy chạy server)
 1. Xem IP máy tính: `ipconfig` → IPv4, ví dụ `192.168.1.10`.
@@ -22,5 +22,5 @@ Có thể bọc PWA bằng **Bubblewrap/TWA** (`npx @bubblewrap/cli init --manif
 ## App Android native (APK)
 1. Push mã lên GitHub; workflow `.github/workflows/android-apk.yml` tự build.
 2. Tải APK ở tab **Releases** (hoặc Actions → Artifacts `FaceAttend-APK`).
-3. Cài trên điện thoại (cho phép nguồn không rõ), mở app, nhập IP máy chạy server (ví dụ `192.168.1.10`), mã nhân viên.
+3. Cài trên điện thoại (cho phép nguồn không rõ), mở app, nhập IP máy chạy server (ví dụ `192.168.1.10`), mã nhân viên và mật khẩu.
 4. Nếu điện thoại không kết nối được: kiểm tra cùng WiFi, Windows Firewall cho phép Python ở mạng Private, server chạy với `--host 0.0.0.0` (đã có trong `run_server.bat`).

@@ -1,7 +1,12 @@
 """Kiểm thử API phân hệ quản lý nhân viên: phân quyền, phép, lương, trạm ra vào."""
-from conftest import login
-
 KEY = {"X-Api-Key": "esp32-demo-key"}
+
+
+def login(client, username, password="123456"):
+    """Đăng nhập và trả về header của người dùng đó (không đổi header mặc định của client)."""
+    r = client.post("/api/auth/login", json={"username": username, "password": password})
+    assert r.status_code == 200, r.text
+    return {"Authorization": f"Bearer {r.json()['token']}"}
 
 
 def mk(client, code, name, dept="IT", **kw):

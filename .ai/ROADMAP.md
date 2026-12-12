@@ -8,5 +8,6 @@
 | v0.9 | Module att_codec, kỹ nghệ ngược, test vi sai, v1.1 an toàn độ dài | Xong |
 | **v1.0** | IoT MQTT/ThingsBoard, firmware, tài liệu 4 phần, project AI | **Xong (bản nộp)** |
 | v1.1 | Nạp firmware trên mạch thật, đo độ chính xác với người thật, dựng ThingsBoard | Kế tiếp |
-| v1.2 | Đăng nhập + phân quyền (admin/nhân sự/nhân viên), HTTPS | Kế tiếp |
-| v2.0 | Chống giả mạo (liveness), nhiều ca làm việc, nghỉ phép, đồng bộ nhiều chi nhánh | Tương lai |
+| v1.2 → v2.0 | Đăng nhập + phân quyền, ca làm việc, nghỉ phép, bảng lương, trạm RFID + khoá cửa (mô phỏng) | **Xong 13/12/2026** |
+| v2.1 | HTTPS, bảng lương có BHXH/thuế, ca qua đêm, tăng ca | Kế tiếp |
+| v3.0 | Chống giả mạo (liveness), đồng bộ nhiều chi nhánh, trạm RFID thật | Tương lai |

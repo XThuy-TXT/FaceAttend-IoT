@@ -11,7 +11,7 @@ Chạy: `node --test "web/tests/*.test.js" "mobile/tests/*.test.js"`
 | (dùng chung) | các test của `utils.js` (Phần Web) | `groupByDay`, `workHours`, `recognitionMessage` | Đạt |
 
 ## Kiểm thử giao diện tự động (Playwright, khung 390×844)
-Đăng nhập `NV002` → kiểm tra thẻ Hôm nay hiện `08:23` + "Đi muộn 23′", thống kê tháng có số, lịch sử có ≥ 1 dòng. Đã chạy khi phát triển; ảnh chụp lưu ở `docs/images/mobile.png`.
+Đăng nhập `NV002` / `123456` → kiểm tra thẻ Hôm nay hiện `08:23` + "Đi muộn 23′", thống kê tháng có số, lịch sử có ≥ 1 dòng. Đã chạy khi phát triển; ảnh chụp lưu ở `docs/images/mobile.png`.
 
 ## Kiểm thử thủ công
 | ID | Bước | Mong đợi |
@@ -19,7 +19,7 @@ Chạy: `node --test "web/tests/*.test.js" "mobile/tests/*.test.js"`
 | AP-M01 | Nhập mã không tồn tại | Thông báo đỏ "Không tìm thấy nhân viên" |
 | AP-M02 | Đóng trình duyệt rồi mở lại | Tự vào thẳng trang chính (nhớ mã) |
 | AP-M03 | Chấm công bằng mặt của chính mình | "Tên – Vào hh:mm (Đúng giờ)", camera tự tắt, thẻ Hôm nay cập nhật |
-| AP-M04 | Đăng nhập NV A nhưng đưa mặt NV B | Cảnh báo "Khuôn mặt là B, không phải bạn." |
+| AP-M04 | Đăng nhập NV A nhưng đưa mặt NV B | Cảnh báo "Khuôn mặt là B, không phải bạn – không ghi công."; server trả `not_you` (test HR-I10) |
 | AP-M05 | Mở qua HTTP trong LAN trên điện thoại | Báo cần HTTPS, phần xem công vẫn chạy |
 | AP-M06 | "Thêm vào màn hình chính" | Có biểu tượng FaceAttend, mở toàn màn hình |
 
@@ -37,7 +37,7 @@ Ngoài ra, workflow chạy `flutter analyze` (lỗi phân tích làm hỏng buil
 
 | ID | Thủ công trên điện thoại | Mong đợi |
 |---|---|---|
-| AN-M01 | Cài APK, mở app, nhập IP + NV001 | Vào Trang chủ, thấy lịch sử |
+| AN-M01 | Cài APK, mở app, nhập IP + NV001 / 123456 | Vào Trang chủ, thấy lịch sử |
 | AN-M02 | Bấm Chấm công, nhìn camera | "Vào hh:mm · Đúng giờ/Đi muộn", bấm Xong thì Trang chủ cập nhật |
 | AN-M03 | Người khác nhìn camera | "Khuôn mặt là …, không phải bạn" |
 | AN-M04 | Tắt server | Thông báo "Không kết nối được server" |

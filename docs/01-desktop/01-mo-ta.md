@@ -19,7 +19,11 @@ Bảo vệ, lễ tân (kiosk); nhân sự, quản trị (quản lý).
 | D-06 | Bảng chấm công theo khoảng ngày + nhân viên, tô màu dòng muộn/về sớm | FR-09 |
 | D-07 | Xuất CSV (mở được bằng Excel tiếng Việt) | FR-09 |
 | D-08 | Báo cáo tháng | FR-10 |
-| D-09 | Thanh trạng thái: phiên bản server, backend att_codec, số mẫu mặt, chế độ IoT | – |
+| D-09 | Thanh trạng thái: người đăng nhập, phiên bản server, backend att_codec, số mẫu mặt, chế độ IoT | – |
+| D-10 | (Bản 2) Hộp đăng nhập khi mở app; chỉ quản trị / trưởng phòng được dùng Desktop | FR-13, FR-14 |
+| D-11 | (Bản 2) Tab *Duyệt nghỉ phép*: lọc theo trạng thái, Duyệt / Từ chối | FR-20 |
+| D-12 | (Bản 2) Tab *Bảng lương*: tính theo tháng, tổng quỹ lương, xuất CSV | FR-21 |
+| D-13 | (Bản 2) Tab *Ra vào (RFID)*: nhật ký quẹt thẻ tự làm mới 5 giây, tô đỏ lượt bị từ chối/cạy cửa | FR-24 |
 
 ## Use case tiêu biểu: chấm công tại kiosk
 1. Bảo vệ mở app, bấm **Bật camera**.

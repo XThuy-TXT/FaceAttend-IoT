@@ -57,9 +57,3 @@ def client(cfg):
         c.app_ref = app
         yield c
 
-
-def login(client, username, password="123456"):
-    """Đăng nhập và trả về header của người dùng đó (không đổi header mặc định của client)."""
-    r = client.post("/api/auth/login", json={"username": username, "password": password})
-    assert r.status_code == 200, r.text
-    return {"Authorization": f"Bearer {r.json()['token']}"}
