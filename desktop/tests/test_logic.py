@@ -39,3 +39,24 @@ def test_validate_employee():
 def test_scale_to_fit():
     assert scale_to_fit(640, 480, 320, 320) == (320, 240)
     assert scale_to_fit(0, 0, 100, 50) == (100, 50)
+
+
+def test_money_and_rows():
+    from faceattend_desktop.logic import access_row, leave_row, money, payroll_row
+    assert money(12500000) == "12.500.000" and money(-20000) == "-20.000" and money(None) == "0"
+    lv = {"code": "NV1", "name": "An", "type": "SICK", "day_from": "2026-12-14", "day_to": "2026-12-14",
+          "days": 1, "reason": "Sốt", "status": "PENDING"}
+    assert leave_row(lv)[2] == "Ốm" and leave_row(lv)[-1] == "Chờ duyệt"
+    p = {"code": "NV1", "name": "An", "days_present": 20, "paid_leave": 1, "absent": 0, "late_minutes": 5,
+         "base_salary": 23000000, "allowance": 0, "late_penalty": 5000, "net_salary": 21995000}
+    assert payroll_row(p)[-2:] == ("-5.000", "21.995.000")
+    a = {"ts": "2026-12-14T08:00:01", "zone": "Cửa chính", "name": None, "uid": "AA:BB", "method": "RFID",
+         "result": "FORCED", "reason": ""}
+    assert access_row(a)[0] == "2026-12-14 08:00:01" and access_row(a)[2] == "?" and access_row(a)[5] == "CẠY CỬA"
+
+
+def test_login_error_by_role():
+    from faceattend_desktop.logic import login_error
+    assert login_error(None)
+    assert login_error({"role": "EMPLOYEE"}).startswith("Tài khoản nhân viên")
+    assert login_error({"role": "MANAGER"}) == "" and login_error({"role": "ADMIN"}) == ""

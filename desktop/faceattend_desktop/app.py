@@ -1,7 +1,7 @@
 """Ứng dụng Desktop FaceAttend-IoT (Tkinter + OpenCV).
 
 Chức năng: Kiosk chấm công bằng webcam · Quản lý nhân viên · Đăng ký khuôn mặt ·
-Xem bảng chấm công & xuất CSV · Báo cáo tháng.
+Xem bảng chấm công & xuất CSV · Báo cáo tháng · (v2) Đăng nhập, duyệt nghỉ phép, bảng lương, nhật ký ra vào.
 Chạy: python -m faceattend_desktop.app [--server http://127.0.0.1:8000] [--camera 0]
 """
 from __future__ import annotations
@@ -17,7 +17,8 @@ from PIL import Image, ImageTk
 
 from .camera import Camera
 from .client import ApiClient, ApiError
-from .logic import COLORS, STATUS_VI, Throttle, employee_row, format_result, scale_to_fit, validate_employee
+from .logic import (COLORS, STATUS_VI, Throttle, access_row, employee_row, format_result, leave_row, login_error,
+                    payroll_row, scale_to_fit, validate_employee)
 
 BRAND = "#0f6e56"
 
@@ -44,6 +45,7 @@ class App(tk.Tk):
         self.cam_on = False
         self.throttle = Throttle(1.5)
         self._style()
+        self.withdraw()  # ẩn cửa sổ chính cho tới khi đăng nhập xong
 
         top = tk.Frame(self, bg=BRAND, height=48)
         top.pack(fill="x")
@@ -59,14 +61,57 @@ class App(tk.Tk):
         nb.add(self.tab_emp, text="  Nhân viên & khuôn mặt  ")
         nb.add(self.tab_att, text="  Bảng chấm công  ")
         nb.add(self.tab_rep, text="  Báo cáo tháng  ")
+        self.tab_leave, self.tab_pay, self.tab_acc = ttk.Frame(nb), ttk.Frame(nb), ttk.Frame(nb)
+        nb.add(self.tab_leave, text="  Duyệt nghỉ phép  ")
+        nb.add(self.tab_pay, text="  Bảng lương  ")
+        nb.add(self.tab_acc, text="  Ra vào (RFID)  ")
         self._build_kiosk()
         self._build_emp()
         self._build_att()
         self._build_rep()
+        self._build_leave()
+        self._build_pay()
+        self._build_acc()
         self.protocol("WM_DELETE_WINDOW", self._close)
-        run_bg(self, self.api.health, self._on_health,
-               lambda e: self.status_lbl.config(text="Mất kết nối server – hãy chạy run_server"))
-        self._tick()
+        self._login_dialog()
+
+    # ------------------------------------------------------------- đăng nhập
+    def _login_dialog(self):
+        d = tk.Toplevel(self)
+        d.title("Đăng nhập FaceAttend-IoT")
+        d.resizable(False, False)
+        d.protocol("WM_DELETE_WINDOW", self._close)
+        frm = ttk.Frame(d, padding=18)
+        frm.pack()
+        ttk.Label(frm, text="Đăng nhập (quản trị / trưởng phòng)", font=("Segoe UI", 12, "bold")).grid(columnspan=2, pady=(0, 10))
+        user, pw = tk.StringVar(value="admin"), tk.StringVar()
+        ttk.Label(frm, text="Tên đăng nhập").grid(row=1, column=0, sticky="w")
+        ttk.Entry(frm, textvariable=user, width=26).grid(row=1, column=1, pady=4)
+        ttk.Label(frm, text="Mật khẩu").grid(row=2, column=0, sticky="w")
+        e_pw = ttk.Entry(frm, textvariable=pw, width=26, show="•")
+        e_pw.grid(row=2, column=1, pady=4)
+        msg = ttk.Label(frm, text="Demo: admin / admin123", foreground="#6b736e")
+        msg.grid(row=3, columnspan=2, pady=6)
+
+        def ok(u):
+            err = login_error(u)
+            if err:
+                self.api.token = ""
+                msg.config(text=err, foreground=COLORS["err"])
+                return
+            d.destroy()
+            self.deiconify()
+            run_bg(self, self.api.health, self._on_health,
+                   lambda e: self.status_lbl.config(text="Mất kết nối server – hãy chạy run_server"))
+            self._tick()
+
+        def go(*_):
+            msg.config(text="Đang đăng nhập…", foreground="#6b736e")
+            run_bg(self, lambda: self.api.login(user.get().strip(), pw.get()), ok,
+                   lambda e: msg.config(text=e.detail if isinstance(e, ApiError) else str(e), foreground=COLORS["err"]))
+        ttk.Button(frm, text="Đăng nhập", style="Accent.TButton", command=go).grid(row=4, columnspan=2, sticky="ew")
+        e_pw.bind("<Return>", go)
+        e_pw.focus_set()
 
     def _style(self):
         s = ttk.Style(self)
@@ -81,9 +126,12 @@ class App(tk.Tk):
         s.map("Accent.TButton", background=[("active", "#0c5a46")])
 
     def _on_health(self, h):
-        self.status_lbl.config(text=f"Server v{h['version']} · att_codec: {h['attcodec']} · mẫu mặt: {h['faces_loaded']} · IoT: {h['iot']}")
+        u = self.api.user or {}
+        self.status_lbl.config(text=f"{u.get('employee_name') or u.get('username')} ({u.get('role')}) · Server v{h['version']} · "
+                                    f"att_codec: {h['attcodec']} · mẫu mặt: {h['faces_loaded']} · IoT: {h['iot']}")
         self.load_employees()
         self.load_attendance()
+        self.load_leaves()
 
     # ------------------------------------------------------------------ kiosk
     def _build_kiosk(self):
@@ -351,6 +399,102 @@ class App(tk.Tk):
                 self.rep_tree.insert("", "end", values=(r["code"], r["name"], r["department"], r["days_present"],
                                                         r["late_count"], r["late_minutes"], r["early_leave_count"]))
         run_bg(self, lambda: self.api.monthly(self.rep_month.get()), ok)
+
+    # ------------------------------------------------------- v2: bảng tiện ích
+    def _tree(self, parent, cols, titles, widths):
+        t = ttk.Treeview(parent, columns=cols, show="headings")
+        for c, ti, w in zip(cols, titles, widths):
+            t.heading(c, text=ti)
+            t.column(c, width=w)
+        t.pack(fill="both", expand=True, padx=10, pady=(0, 10))
+        return t
+
+    def _build_leave(self):
+        bar = ttk.Frame(self.tab_leave)
+        bar.pack(fill="x", padx=10, pady=8)
+        self.lv_status = ttk.Combobox(bar, state="readonly", width=14, values=["PENDING", "APPROVED", "REJECTED", "(tất cả)"])
+        self.lv_status.current(0)
+        self.lv_status.pack(side="left")
+        ttk.Button(bar, text="Làm mới", command=self.load_leaves).pack(side="left", padx=6)
+        ttk.Button(bar, text="Từ chối", command=lambda: self.decide(False)).pack(side="right")
+        ttk.Button(bar, text="Duyệt", style="Accent.TButton", command=lambda: self.decide(True)).pack(side="right", padx=6)
+        self.lv_tree = self._tree(self.tab_leave, ("c", "n", "t", "f", "to", "d", "r", "s"),
+                                  ("Mã", "Họ tên", "Loại", "Từ", "Đến", "Ngày", "Lý do", "Trạng thái"),
+                                  (70, 180, 100, 100, 100, 50, 220, 100))
+        self._lv_ids = []
+
+    def load_leaves(self):
+        st = self.lv_status.get()
+
+        def ok(rows):
+            self.lv_tree.delete(*self.lv_tree.get_children())
+            self._lv_ids = [r["id"] for r in rows]
+            for r in rows:
+                self.lv_tree.insert("", "end", values=leave_row(r))
+        run_bg(self, lambda: self.api.leaves(None if st.startswith("(") else st), ok)
+
+    def decide(self, approve: bool):
+        sel = self.lv_tree.selection()
+        if not sel:
+            return messagebox.showinfo("Chọn đơn", "Hãy chọn một đơn nghỉ phép.")
+        lid = self._lv_ids[self.lv_tree.index(sel[0])]
+        run_bg(self, lambda: self.api.decide_leave(lid, approve),
+               lambda r: (messagebox.showinfo("Nghỉ phép", f"Đơn của {r['name']}: {r['status']}"), self.load_leaves()),
+               lambda e: messagebox.showerror("Không xử lý được", e.detail if isinstance(e, ApiError) else str(e)))
+
+    def _build_pay(self):
+        bar = ttk.Frame(self.tab_pay)
+        bar.pack(fill="x", padx=10, pady=8)
+        self.pay_month = tk.StringVar(value=date.today().strftime("%Y-%m"))
+        ttk.Label(bar, text="Tháng (YYYY-MM)").pack(side="left")
+        ttk.Entry(bar, textvariable=self.pay_month, width=10).pack(side="left", padx=6)
+        ttk.Button(bar, text="Tính lương", command=self.load_pay).pack(side="left")
+        ttk.Button(bar, text="Xuất CSV…", command=self.export_pay).pack(side="right")
+        self.pay_total = ttk.Label(bar, text="", font=("Segoe UI", 10, "bold"))
+        self.pay_total.pack(side="right", padx=12)
+        self.pay_tree = self._tree(self.tab_pay, ("c", "n", "d", "p", "a", "l", "b", "al", "pe", "net"),
+                                   ("Mã", "Họ tên", "Có mặt", "Phép", "Vắng", "Phút muộn", "Lương CB", "Phụ cấp", "Phạt", "Thực lĩnh"),
+                                   (70, 180, 70, 60, 60, 80, 110, 100, 90, 120))
+
+    def load_pay(self):
+        def ok(rows):
+            self.pay_tree.delete(*self.pay_tree.get_children())
+            for r in rows:
+                self.pay_tree.insert("", "end", values=payroll_row(r))
+            from .logic import money
+            self.pay_total.config(text="Tổng quỹ lương: " + money(sum(r["net_salary"] for r in rows)) + " ₫")
+        run_bg(self, lambda: self.api.payroll(self.pay_month.get()), ok)
+
+    def export_pay(self):
+        m = self.pay_month.get()
+        p = filedialog.asksaveasfilename(defaultextension=".csv", initialfile=f"bangluong-{m}.csv",
+                                         filetypes=[("CSV (Excel)", "*.csv")])
+        if p:
+            def ok(text):
+                with open(p, "w", encoding="utf-8", newline="") as fh:
+                    fh.write(text)
+                messagebox.showinfo("Xuất CSV", f"Đã lưu {p}")
+            run_bg(self, lambda: self.api.payroll_csv(m), ok)
+
+    def _build_acc(self):
+        bar = ttk.Frame(self.tab_acc)
+        bar.pack(fill="x", padx=10, pady=8)
+        ttk.Label(bar, text="Nhật ký quẹt thẻ từ các trạm RFID (tự làm mới 5 giây)").pack(side="left")
+        self.acc_tree = self._tree(self.tab_acc, ("t", "z", "n", "u", "m", "r", "why"),
+                                   ("Thời gian", "Khu vực", "Nhân viên", "Thẻ", "Xác thực", "Kết quả", "Lý do"),
+                                   (150, 120, 170, 110, 120, 90, 260))
+        self.acc_tree.tag_configure("bad", foreground=COLORS["err"])
+        self.after(2000, self._acc_poll)
+
+    def _acc_poll(self):
+        if self.api.token:
+            def ok(rows):
+                self.acc_tree.delete(*self.acc_tree.get_children())
+                for r in rows:
+                    self.acc_tree.insert("", "end", values=access_row(r),
+                                         tags=("bad",) if r["result"] in ("DENIED", "FORCED") else ())
+            run_bg(self, lambda: self.api.access_logs(100), ok, lambda e: None)
+        self.after(5000, self._acc_poll)
 
     def _close(self):
         self.cam.stop()

@@ -17,7 +17,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code); self.send_header("Content-Type", ctype); self.end_headers(); self.wfile.write(data)
 
     def do_GET(self):
-        Handler.calls.append(("GET", self.path))
+        Handler.calls.append(("GET", self.path, self.headers.get("Authorization")))
+        if self.path.startswith("/api/payroll"):
+            if self.headers.get("Authorization") != "Bearer tok123":
+                return self._send(401, {"detail": "Chưa đăng nhập"})
+            return self._send(200, [{"code": "NV1", "net_salary": 1000}])
         if self.path.startswith("/api/health"):
             return self._send(200, {"status": "ok", "version": "1.0.0"})
         if self.path.startswith("/api/employees"):
@@ -29,6 +33,13 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         n = int(self.headers.get("Content-Length", 0)); body = self.rfile.read(n)
         Handler.calls.append(("POST", self.path, self.headers.get("Content-Type"), body))
+        if self.path.startswith("/api/auth/login"):
+            d = json.loads(body)
+            if d["password"] != "admin123":
+                return self._send(401, {"detail": "Sai tên đăng nhập hoặc mật khẩu"})
+            return self._send(200, {"token": "tok123", "user": {"id": 1, "username": d["username"], "role": "ADMIN"}})
+        if "/decide" in self.path:
+            return self._send(200, {"id": 7, "status": "APPROVED" if json.loads(body)["approve"] else "REJECTED"})
         if self.path.startswith("/api/employees") and self.path.endswith("/faces"):
             return self._send(422, {"detail": "Không phát hiện khuôn mặt trong ảnh"})
         if self.path.startswith("/api/employees"):
@@ -48,7 +59,7 @@ def api():
 def test_health_and_list(api):
     assert api.health()["status"] == "ok"
     assert api.list_employees("An")[0]["code"] == "NV1"
-    assert Handler.calls[-1] == ("GET", "/api/employees?q=An")
+    assert Handler.calls[-1] == ("GET", "/api/employees?q=An", None)
 
 
 def test_create_sends_json(api):
@@ -80,3 +91,22 @@ def test_encode_multipart():
     body, ctype = encode_multipart("image", "a.jpg", b"DATA")
     b = ctype.split("boundary=")[1]
     assert body.startswith(f"--{b}".encode()) and body.endswith(f"--{b}--\r\n".encode())
+
+
+def test_login_sets_bearer_token():
+    srv = HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        c = ApiClient(f"http://127.0.0.1:{srv.server_port}")
+        with pytest.raises(ApiError) as e:
+            c.payroll("2026-12")
+        assert e.value.status == 401
+        with pytest.raises(ApiError):
+            c.login("admin", "sai")
+        assert c.token == ""
+        assert c.login("admin", "admin123")["role"] == "ADMIN"
+        assert c.payroll("2026-12")[0]["net_salary"] == 1000
+        assert Handler.calls[-1] == ("GET", "/api/payroll?month=2026-12", "Bearer tok123")
+        assert c.decide_leave(7, False, "Bận")["status"] == "REJECTED"
+    finally:
+        srv.shutdown()

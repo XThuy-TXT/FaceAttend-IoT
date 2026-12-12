@@ -25,6 +25,8 @@ class ApiClient:
     def __init__(self, base_url: str = "http://127.0.0.1:8000", timeout: float = 10):
         self.base = base_url.rstrip("/")
         self.timeout = timeout
+        self.token = ""
+        self.user: dict | None = None
 
     def _req(self, method: str, path: str, params: dict | None = None, json_body=None,
              data: bytes | None = None, headers: dict | None = None):
@@ -32,6 +34,8 @@ class ApiClient:
         if params:
             url += "?" + urllib.parse.urlencode({k: v for k, v in params.items() if v not in (None, "")})
         hdr = dict(headers or {})
+        if self.token:
+            hdr["Authorization"] = "Bearer " + self.token
         if json_body is not None:
             data = json.dumps(json_body).encode()
             hdr["Content-Type"] = "application/json"
@@ -53,6 +57,18 @@ class ApiClient:
     # ----- API -----
     def health(self):
         return self._req("GET", "/health")
+
+    # ----- đăng nhập -----
+    def login(self, username: str, password: str) -> dict:
+        r = self._req("POST", "/auth/login", json_body={"username": username, "password": password})
+        self.token, self.user = r["token"], r["user"]
+        return r["user"]
+
+    def change_password(self, old: str, new: str):
+        return self._req("POST", "/auth/change-password", json_body={"old_password": old, "new_password": new})
+
+    def me(self):
+        return self._req("GET", "/me")
 
     def list_employees(self, q: str = ""):
         return self._req("GET", "/employees", {"q": q})
@@ -87,3 +103,25 @@ class ApiClient:
 
     def export_csv(self, day_from=None, day_to=None) -> str:
         return self._req("GET", "/attendance/export.csv", {"day_from": day_from, "day_to": day_to})
+
+    # ----- v2: quản lý nhân viên -----
+    def shifts(self):
+        return self._req("GET", "/shifts")
+
+    def leaves(self, status: str | None = "PENDING"):
+        return self._req("GET", "/leaves", {"status": status})
+
+    def decide_leave(self, leave_id: int, approve: bool, note: str = ""):
+        return self._req("POST", f"/leaves/{leave_id}/decide", json_body={"approve": approve, "note": note})
+
+    def payroll(self, month=None):
+        return self._req("GET", "/payroll", {"month": month})
+
+    def payroll_csv(self, month=None) -> str:
+        return self._req("GET", "/payroll/export.csv", {"month": month})
+
+    def access_logs(self, limit: int = 200):
+        return self._req("GET", "/access/logs", {"limit": limit})
+
+    def set_pin(self, emp_id: int, pin: str):
+        return self._req("PUT", f"/employees/{emp_id}/pin", json_body={"pin": pin})

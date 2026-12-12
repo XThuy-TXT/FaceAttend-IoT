@@ -58,7 +58,7 @@ def test_daily_summary(svc):
     svc.record(1, D.replace(hour=8, minute=30))
     s = svc.daily_summary(D.date().isoformat())
     assert s == {"day": "2026-12-14", "total_employees": 2, "present": 1, "absent": 1,
-                 "late": 1, "on_time": 0, "events": 1}
+                 "late": 1, "on_leave": 0, "on_time": 0, "events": 1}
 
 
 def test_monthly_report(svc):

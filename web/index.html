@@ -14,10 +14,15 @@
     <button data-view="employees">Nhân viên</button>
     <button data-view="attendance">Chấm công</button>
     <button data-view="report">Báo cáo tháng</button>
+    <button data-view="shifts">Ca làm việc</button>
+    <button data-view="leaves">Nghỉ phép <span class="pill" id="leave-count" style="display:none"></span></button>
+    <button data-view="payroll">Bảng lương</button>
+    <button data-view="access">Ra vào &amp; RFID</button>
     <button data-view="kiosk">Chấm công thử (webcam)</button>
     <button data-view="iot">Thiết bị &amp; IoT</button>
+    <button data-view="me">Trang của tôi</button>
     <a href="sim/" style="all:unset;cursor:pointer;padding:10px 12px;border-radius:8px;font-size:14px;color:#f0c24b">Bo mạch ảo (mô phỏng) ↗</a>
-    <div class="foot" id="sysinfo">Đang kết nối…</div>
+    <div class="foot"><div id="whoami"></div><button class="btn sm" id="btn-logout" style="margin:6px 0 10px">Đăng xuất</button><div id="sysinfo">Đang kết nối…</div></div>
   </aside>
 
   <main>
@@ -30,6 +35,7 @@
         <div class="card stat ok"><div class="label">Có mặt</div><div class="value" id="st-present">–</div></div>
         <div class="card stat warn"><div class="label">Đi muộn</div><div class="value" id="st-late">–</div></div>
         <div class="card stat err"><div class="label">Vắng</div><div class="value" id="st-absent">–</div></div>
+        <div class="card stat"><div class="label">Nghỉ phép</div><div class="value" id="st-leave">–</div></div>
       </div>
       <div class="card">
         <div class="toolbar"><strong>Lượt chấm công gần nhất</strong><span class="spacer"></span><button class="btn sm" id="btn-refresh">Làm mới</button></div>
@@ -48,7 +54,7 @@
           <span class="spacer"></span>
           <button class="btn primary" id="btn-add-emp">+ Thêm nhân viên</button>
         </div>
-        <table><thead><tr><th>Mã</th><th>Họ tên</th><th>Phòng ban</th><th>Chức vụ</th><th class="num">Ảnh mặt</th><th>Trạng thái</th><th></th></tr></thead>
+        <table><thead><tr><th>Mã</th><th>Họ tên</th><th>Phòng ban</th><th>Chức vụ</th><th>Hợp đồng</th><th>Ca</th><th>Thẻ RFID</th><th class="num">Ảnh mặt</th><th>Trạng thái</th><th></th></tr></thead>
           <tbody id="emp-body"></tbody></table>
       </div>
     </section>
@@ -77,7 +83,7 @@
       <p class="sub">Tổng hợp ngày công, số lần đi muộn và về sớm.</p>
       <div class="card">
         <div class="toolbar"><label>Tháng <input type="month" id="rep-month" /></label><button class="btn" id="btn-rep">Xem</button></div>
-        <table><thead><tr><th>Mã</th><th>Họ tên</th><th>Phòng ban</th><th class="num">Ngày công</th><th class="num">Lần muộn</th><th class="num">Phút muộn</th><th class="num">Về sớm</th></tr></thead>
+        <table><thead><tr><th>Mã</th><th>Họ tên</th><th>Phòng ban</th><th class="num">Ngày công</th><th class="num">Ngày phép</th><th class="num">Lần muộn</th><th class="num">Phút muộn</th><th class="num">Về sớm</th></tr></thead>
           <tbody id="rep-body"></tbody></table>
       </div>
     </section>
@@ -106,6 +112,73 @@
       <div class="card" style="margin-top:14px"><strong>Sự kiện telemetry gần nhất</strong>
         <table style="margin-top:8px"><thead><tr><th>Thời gian</th><th>Sự kiện</th><th>Dữ liệu</th></tr></thead><tbody id="iot-body"></tbody></table></div>
     </section>
+
+    <!-- CA LÀM VIỆC -->
+    <section id="view-shifts" class="hidden">
+      <h1>Ca làm việc &amp; lịch</h1>
+      <p class="sub">Mỗi nhân viên có ca mặc định; có thể đổi ca cho riêng một ngày. Đi muộn được tính theo ca của chính người đó.</p>
+      <div class="grid" style="grid-template-columns:minmax(280px,1fr) 2fr">
+        <div class="card"><div class="toolbar"><strong>Danh sách ca</strong><span class="spacer"></span><button class="btn sm primary admin-only" id="btn-add-shift">+ Ca</button></div>
+          <table><thead><tr><th>Tên</th><th>Giờ</th><th class="num">Cho phép muộn</th><th></th></tr></thead><tbody id="shift-body"></tbody></table></div>
+        <div class="card"><div class="toolbar"><strong>Lịch tuần</strong><label>Từ <input type="date" id="sch-from" /></label><button class="btn sm" id="btn-sch">Xem</button>
+          <span class="sub" style="margin:0">Bấm vào một ô để đổi ca ngày đó</span></div>
+          <div style="overflow:auto"><table id="sch-table"></table></div></div>
+      </div>
+    </section>
+
+    <!-- NGHỈ PHÉP -->
+    <section id="view-leaves" class="hidden">
+      <h1>Duyệt nghỉ phép</h1>
+      <p class="sub">Nhân viên gửi đơn từ App/Web; trưởng phòng duyệt đơn của phòng mình, quản trị duyệt tất cả.</p>
+      <div class="card"><div class="toolbar"><label>Trạng thái <select id="lv-status"><option value="PENDING">Chờ duyệt</option><option value="APPROVED">Đã duyệt</option><option value="REJECTED">Từ chối</option><option value="">Tất cả</option></select></label></div>
+        <table><thead><tr><th>Nhân viên</th><th>Loại</th><th>Từ</th><th>Đến</th><th class="num">Ngày</th><th>Lý do</th><th>Trạng thái</th><th></th></tr></thead><tbody id="lv-body"></tbody></table></div>
+    </section>
+
+    <!-- BẢNG LƯƠNG -->
+    <section id="view-payroll" class="hidden">
+      <h1>Bảng lương tháng</h1>
+      <p class="sub">Thực lĩnh = lương cơ bản ÷ ngày công chuẩn × (ngày có mặt + phép có lương) + phụ cấp − phạt đi muộn.</p>
+      <div class="card"><div class="toolbar"><label>Tháng <input type="month" id="pay-month" /></label><button class="btn" id="btn-pay">Tính</button><span class="spacer"></span><button class="btn" id="btn-pay-csv">Xuất CSV (Excel)</button></div>
+        <div style="overflow:auto"><table><thead><tr><th>Mã</th><th>Họ tên</th><th>Phòng</th><th class="num">Công chuẩn</th><th class="num">Có mặt</th><th class="num">Phép</th><th class="num">Không lương</th><th class="num">Vắng</th><th class="num">Phút muộn</th><th class="num">Lương CB</th><th class="num">Phụ cấp</th><th class="num">Phạt</th><th class="num">Thực lĩnh</th></tr></thead>
+          <tbody id="pay-body"></tbody><tfoot><tr><td colspan="12"><strong>Tổng quỹ lương</strong></td><td class="num"><strong id="pay-total"></strong></td></tr></tfoot></table></div></div>
+    </section>
+
+    <!-- RA VÀO -->
+    <section id="view-access" class="hidden">
+      <h1>Kiểm soát ra vào (trạm RFID)</h1>
+      <p class="sub">Mỗi khu vực gắn với một trạm (ESP32 + RC522 + OLED + khoá cửa). Cửa chính quẹt thẻ là chấm công luôn.</p>
+      <div class="card"><div class="toolbar"><strong>Khu vực</strong><span class="spacer"></span><button class="btn sm primary admin-only" id="btn-add-zone">+ Khu vực</button></div>
+        <table><thead><tr><th>Tên</th><th>Trạm</th><th>Camera</th><th>Yêu cầu</th><th>Ai được vào</th><th></th></tr></thead><tbody id="zone-body"></tbody></table></div>
+      <div class="card" style="margin-top:14px"><div class="toolbar"><strong>Nhật ký ra vào</strong><span class="spacer"></span><button class="btn sm" id="btn-logs">Làm mới</button></div>
+        <table><thead><tr><th>Thời gian</th><th>Khu vực</th><th>Nhân viên</th><th>Thẻ</th><th>Cách xác thực</th><th>Kết quả</th><th>Lý do</th></tr></thead><tbody id="log-body"></tbody></table></div>
+    </section>
+
+    <!-- TRANG CỦA TÔI -->
+    <section id="view-me" class="hidden">
+      <h1>Trang của tôi</h1>
+      <p class="sub" id="me-sub"></p>
+      <div class="grid stats">
+        <div class="card stat"><div class="label">Ca hôm nay</div><div class="value" style="font-size:18px" id="me-shift">–</div></div>
+        <div class="card stat ok"><div class="label">Phép năm còn</div><div class="value" id="me-leave">–</div></div>
+        <div class="card stat"><div class="label">Ngày công tháng này</div><div class="value" id="me-days">–</div></div>
+        <div class="card stat warn"><div class="label">Phút muộn tháng này</div><div class="value" id="me-late">–</div></div>
+      </div>
+      <div class="grid" style="grid-template-columns:1fr 1fr">
+        <div class="card"><strong>Xin nghỉ phép</strong>
+          <form class="form" id="leave-form" style="margin-top:10px">
+            <label>Loại<select name="type"></select><span class="err-text" data-lerr="type"></span></label>
+            <label>Từ ngày<input type="date" name="day_from" /><span class="err-text" data-lerr="day_from"></span></label>
+            <label>Đến ngày<input type="date" name="day_to" /><span class="err-text" data-lerr="day_to"></span></label>
+            <label>Lý do<input name="reason" /></label>
+          </form>
+          <div class="toolbar" style="margin-top:10px"><span class="sub" style="margin:0" id="leave-days"></span><span class="spacer"></span><button class="btn primary" id="btn-leave">Gửi đơn</button></div>
+          <table><thead><tr><th>Loại</th><th>Từ</th><th>Đến</th><th class="num">Ngày</th><th>Trạng thái</th><th></th></tr></thead><tbody id="my-leaves"></tbody></table></div>
+        <div class="card"><div class="toolbar"><strong>Phiếu lương</strong><span class="spacer"></span><input type="month" id="slip-month" /></div>
+          <table id="slip"></table>
+          <div class="toolbar" style="margin-top:16px"><strong>Lịch 7 ngày tới</strong></div><div id="my-sched" class="sub" style="margin:0"></div>
+          <div class="toolbar" style="margin-top:16px"><strong>Bảo mật</strong><span class="spacer"></span><button class="btn sm" id="btn-chpw">Đổi mật khẩu</button><button class="btn sm" id="btn-mypin">Đặt PIN cửa</button></div></div>
+      </div>
+    </section>
   </main>
 </div>
 
@@ -119,7 +192,19 @@
     <label>Email<input name="email" /><span class="err-text" data-err="email"></span></label>
     <label>Điện thoại<input name="phone" /><span class="err-text" data-err="phone"></span></label>
     <label>Trạng thái<select name="active"><option value="1">Đang làm</option><option value="0">Nghỉ</option></select></label>
+    <label>Ngày vào làm<input type="date" name="hire_date" /></label>
+    <label>Hợp đồng<select name="contract_type"></select></label>
+    <label>Ca mặc định<select name="shift_id"></select></label>
+    <label>Lương cơ bản (VND)<input type="number" name="base_salary" min="0" step="100000" /><span class="err-text" data-err="base_salary"></span></label>
+    <label>Phụ cấp (VND)<input type="number" name="allowance" min="0" step="100000" /></label>
+    <label>Phép năm (ngày)<input type="number" name="annual_leave_days" min="0" step="0.5" /></label>
+    <label>Thẻ RFID (UID)<input name="rfid_uid" placeholder="01:02:03:04" /><span class="err-text" data-err="rfid_uid"></span></label>
   </form>
+  <div class="toolbar admin-only" id="emp-account" style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
+    <span class="sub" style="margin:0" id="emp-account-info"></span><span class="spacer"></span>
+    <select id="emp-role"><option value="EMPLOYEE">Nhân viên</option><option value="MANAGER">Trưởng phòng</option><option value="ADMIN">Quản trị</option></select>
+    <button class="btn sm" id="emp-role-save">Đổi quyền</button><button class="btn sm" id="emp-pin">Đặt PIN</button><button class="btn sm" id="emp-resetpw">Đặt lại mật khẩu</button>
+  </div>
   <div class="toolbar" style="margin-top:16px"><span class="spacer"></span><button class="btn" id="emp-cancel">Huỷ</button><button class="btn primary" id="emp-save">Lưu</button></div>
 </dialog>
 
@@ -137,6 +222,40 @@
   <div class="result info" id="face-result" style="margin-top:10px">Nhìn thẳng camera, đủ sáng. Chụp 3–5 ảnh ở các góc hơi khác nhau.</div>
 </dialog>
 
+
+<dialog id="login-dialog">
+  <h2 style="margin-top:0">Đăng nhập FaceAttend-IoT</h2>
+  <form class="form" id="login-form" style="grid-template-columns:1fr" onsubmit="return false">
+    <label>Tên đăng nhập (mã nhân viên hoặc admin)<input name="username" autocomplete="username" /></label>
+    <label>Mật khẩu<input name="password" type="password" autocomplete="current-password" /></label>
+  </form>
+  <div class="result err hidden" id="login-err" style="margin-top:10px"></div>
+  <div class="toolbar" style="margin-top:16px"><span class="sub" style="margin:0">Demo: admin / admin123 · NV001 / 123456</span><span class="spacer"></span><button class="btn primary" id="login-btn">Đăng nhập</button></div>
+</dialog>
+
+<dialog id="shift-dialog">
+  <h2 style="margin-top:0" id="shift-title">Ca làm việc</h2>
+  <form class="form" id="shift-form" onsubmit="return false">
+    <label>Tên ca<input name="name" /></label><label>Bắt đầu<input type="time" name="start" /></label>
+    <label>Kết thúc<input type="time" name="end" /></label><label>Cho phép muộn (phút)<input type="number" name="grace" min="0" value="10" /></label>
+  </form>
+  <div class="toolbar" style="margin-top:16px"><span class="spacer"></span><button class="btn" onclick="this.closest('dialog').close()">Huỷ</button><button class="btn primary" id="shift-save">Lưu</button></div>
+</dialog>
+
+<dialog id="zone-dialog">
+  <h2 style="margin-top:0">Khu vực ra vào</h2>
+  <form class="form" id="zone-form" onsubmit="return false">
+    <label>Tên khu vực<input name="name" /></label><label>ID trạm RFID<input name="device_id" placeholder="station-01" /></label>
+    <label>ID camera xác thực<input name="camera_id" placeholder="esp32cam-01" /></label>
+    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="is_entrance" /> Cửa chấm công</label>
+    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="all_staff" /> Mọi nhân viên được vào</label>
+    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="require_pin" /> Cần PIN</label>
+    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="require_face" /> Cần khuôn mặt</label>
+    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="only_in_shift" /> Chỉ trong giờ ca</label>
+  </form>
+  <label style="margin-top:12px">Nhân viên được phép (giữ Ctrl để chọn nhiều)<select id="zone-emps" multiple size="6"></select></label>
+  <div class="toolbar" style="margin-top:16px"><span class="spacer"></span><button class="btn" onclick="this.closest('dialog').close()">Huỷ</button><button class="btn primary" id="zone-save">Lưu</button></div>
+</dialog>
 <div class="toast" id="toast"></div>
 <script src="js/utils.js"></script>
 <script src="js/app.js"></script>

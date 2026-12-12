@@ -30,7 +30,7 @@ class FaceAttendApp extends StatelessWidget {
   }
 }
 
-/// Màn khởi động: đã lưu server + mã NV thì vào thẳng Trang chủ, chưa thì vào Cài đặt.
+/// Màn khởi động: đã lưu server + token còn hạn thì vào thẳng Trang chủ, chưa thì vào Đăng nhập.
 class StartGate extends StatefulWidget {
   const StartGate({super.key});
 
@@ -49,17 +49,20 @@ class _StartGateState extends State<StartGate> {
     final prefs = await SharedPreferences.getInstance();
     final server = prefs.getString('server');
     final code = prefs.getString('code');
+    final token = prefs.getString('token');
     if (!mounted) return;
-    if (server != null && code != null) {
+    if (server != null && token != null) {
       try {
-        final api = ApiClient(server);
-        final emp = await api.employeeByCode(code);
+        final api = ApiClient(server, token: token);
+        final me = await api.me();
         if (!mounted) return;
-        Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (_) => HomeScreen(api: api, employee: emp)));
-        return;
+        if (me['employee'] != null) {
+          Navigator.of(context).pushReplacement(
+              MaterialPageRoute(builder: (_) => HomeScreen(api: api, me: me)));
+          return;
+        }
       } catch (_) {
-        // server đổi IP hoặc tắt -> quay về màn cài đặt
+        // token hết hạn (12 giờ), server đổi IP hoặc tắt -> đăng nhập lại
       }
     }
     if (!mounted) return;

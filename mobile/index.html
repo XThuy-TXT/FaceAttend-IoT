@@ -26,32 +26,73 @@
     ul { list-style: none; padding: 0; margin: 0; } li { padding: 10px 0; border-bottom: 1px solid var(--line); } li:last-child { border: none; }
     .grid3 { display:grid; grid-template-columns: repeat(3,1fr); text-align:center; gap: 8px; }
     .hidden { display:none !important; }
+    select { width:100%; font: inherit; padding: 12px; border:1px solid var(--line); border-radius: 10px; font-size: 16px; background:#fff; }
+    .tabs { display:grid; grid-template-columns: repeat(4,1fr); background:#fff; border:1px solid var(--line); border-radius: 12px; padding: 4px; gap: 4px; position: sticky; top: 6px; z-index: 2; }
+    .tabs button { all:unset; text-align:center; padding: 9px 2px; border-radius: 9px; font-size: 14px; font-weight: 600; color: var(--muted); cursor:pointer; }
+    .tabs button.on { background: var(--brand); color:#fff; }
+    .pane { display:grid; gap: 12px; }
+    .badge.ok { background: var(--okbg); color: var(--ok); } .badge.warn { background: var(--warnbg); color: var(--warn); } .badge.err { background: var(--errbg); color: var(--err); }
+    li.total { font-weight: 700; color: var(--brand); font-size: 17px; }
   </style>
 </head>
 <body>
   <header><h1 id="hello">FaceAttend</h1><p id="sub">Ứng dụng chấm công cho nhân viên</p></header>
 
   <div class="wrap" id="login">
-    <div class="card"><p style="margin-top:0">Nhập mã nhân viên của bạn để xem công và chấm công bằng camera điện thoại.</p>
-      <input id="code" placeholder="Ví dụ: NV001" autocomplete="off" />
-      <div style="height:10px"></div><button class="btn" id="btn-login">Tiếp tục</button>
+    <div class="card"><p style="margin-top:0">Đăng nhập bằng mã nhân viên và mật khẩu (mặc định <b>123456</b>, nên đổi ngay sau lần đầu).</p>
+      <input id="code" placeholder="Mã nhân viên, ví dụ NV001" autocomplete="username" />
+      <div style="height:10px"></div><input id="pw" type="password" placeholder="Mật khẩu" autocomplete="current-password" />
+      <div style="height:10px"></div><button class="btn" id="btn-login">Đăng nhập</button>
       <div class="msg err hidden" id="login-err" style="margin-top:10px"></div></div>
   </div>
 
   <div class="wrap hidden" id="home">
-    <div class="card"><div class="row"><div><div class="muted">Hôm nay</div><div class="big" id="today-in">–</div><div class="muted" id="today-detail">Chưa chấm công</div></div>
-      <span class="badge muted" id="today-badge"></span></div></div>
-    <div class="card" id="cam-card">
-      <button class="btn" id="btn-cam">Chấm công bằng khuôn mặt</button>
-      <video id="video" class="hidden" autoplay playsinline muted></video>
-      <div class="msg info hidden" id="cam-msg" style="margin-top:10px"></div>
+    <nav class="tabs"><button data-tab="today" class="on">Hôm nay</button><button data-tab="leave">Nghỉ phép</button><button data-tab="pay">Lương</button><button data-tab="sched">Lịch ca</button></nav>
+
+    <div data-pane="today" class="pane">
+      <div class="card"><div class="row"><div><div class="muted" id="shift-today">Hôm nay</div><div class="big" id="today-in">–</div><div class="muted" id="today-detail">Chưa chấm công</div></div>
+        <span class="badge muted" id="today-badge"></span></div></div>
+      <div class="card" id="cam-card">
+        <button class="btn" id="btn-cam">Chấm công bằng khuôn mặt</button>
+        <video id="video" class="hidden" autoplay playsinline muted></video>
+        <div class="msg info hidden" id="cam-msg" style="margin-top:10px"></div>
+      </div>
+      <div class="card"><div class="muted" style="margin-bottom:8px">Tháng này</div>
+        <div class="grid3"><div><div class="big" id="m-days">–</div><div class="muted">Ngày công</div></div>
+          <div><div class="big" id="m-late">–</div><div class="muted">Lần muộn</div></div>
+          <div><div class="big" id="m-leave">–</div><div class="muted">Ngày phép</div></div></div></div>
+      <div class="card"><div class="muted" style="margin-bottom:4px">Lịch sử 14 ngày</div><ul id="history"></ul></div>
     </div>
-    <div class="card"><div class="muted" style="margin-bottom:8px">Tháng này</div>
-      <div class="grid3"><div><div class="big" id="m-days">–</div><div class="muted">Ngày công</div></div>
-        <div><div class="big" id="m-late">–</div><div class="muted">Lần muộn</div></div>
-        <div><div class="big" id="m-early">–</div><div class="muted">Về sớm</div></div></div></div>
-    <div class="card"><div class="muted" style="margin-bottom:4px">Lịch sử 14 ngày</div><ul id="history"></ul></div>
-    <button class="btn ghost" id="btn-logout">Đổi nhân viên</button>
+
+    <div data-pane="leave" class="pane hidden">
+      <div class="card"><div class="row"><div><div class="muted">Phép năm còn lại</div><div class="big" id="lv-remain">–</div></div>
+        <div class="muted" id="lv-detail" style="text-align:right"></div></div></div>
+      <div class="card"><b>Xin nghỉ</b>
+        <div style="height:8px"></div><select id="lv-type"></select>
+        <div class="row" style="margin-top:8px"><input type="date" id="lv-from" /><input type="date" id="lv-to" /></div>
+        <div style="height:8px"></div><input id="lv-reason" placeholder="Lý do" />
+        <div class="muted" id="lv-count" style="margin:6px 0"></div>
+        <button class="btn" id="btn-lv">Gửi đơn</button>
+        <div class="msg hidden" id="lv-msg" style="margin-top:10px"></div></div>
+      <div class="card"><div class="muted" style="margin-bottom:4px">Đơn của tôi</div><ul id="lv-list"></ul></div>
+    </div>
+
+    <div data-pane="pay" class="pane hidden">
+      <div class="card"><div class="row"><b>Phiếu lương</b><input type="month" id="pay-month" style="width:auto" /></div>
+        <ul id="slip" style="margin-top:8px"></ul></div>
+    </div>
+
+    <div data-pane="sched" class="pane hidden">
+      <div class="card"><div class="muted" style="margin-bottom:4px">14 ngày tới</div><ul id="sched"></ul></div>
+      <div class="card"><b>Bảo mật</b><div style="height:8px"></div>
+        <input type="password" id="pw-old" placeholder="Mật khẩu hiện tại" /><div style="height:8px"></div>
+        <input type="password" id="pw-new" placeholder="Mật khẩu mới (≥ 6 ký tự)" /><div style="height:8px"></div>
+        <button class="btn ghost" id="btn-pw">Đổi mật khẩu</button><div style="height:8px"></div>
+        <input id="pin" inputmode="numeric" placeholder="PIN mở cửa mới (4–8 số)" /><div style="height:8px"></div>
+        <button class="btn ghost" id="btn-pin">Đặt PIN cửa</button>
+        <div class="msg hidden" id="sec-msg" style="margin-top:10px"></div></div>
+    </div>
+    <button class="btn ghost" id="btn-logout">Đăng xuất</button>
   </div>
 
   <script src="/web/js/utils.js"></script>

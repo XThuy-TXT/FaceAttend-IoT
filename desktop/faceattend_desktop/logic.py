@@ -70,3 +70,40 @@ def scale_to_fit(w: int, h: int, max_w: int, max_h: int) -> tuple[int, int]:
         return max_w, max_h
     r = min(max_w / w, max_h / h)
     return max(1, int(w * r)), max(1, int(h * r))
+
+
+# ===================== v2: quản lý nhân viên =====================
+LEAVE_VI = {"ANNUAL": "Phép năm", "SICK": "Ốm", "PERSONAL": "Việc riêng", "UNPAID": "Không lương"}
+LEAVE_STATUS_VI = {"PENDING": "Chờ duyệt", "APPROVED": "Đã duyệt", "REJECTED": "Từ chối", "CANCELLED": "Đã huỷ"}
+ACCESS_VI = {"GRANTED": "Mở cửa", "DENIED": "Từ chối", "NEED_PIN": "Chờ PIN", "NEED_FACE": "Chờ mặt", "FORCED": "CẠY CỬA"}
+DESKTOP_ROLES = ("ADMIN", "MANAGER")
+
+
+def money(n) -> str:
+    """12500000 -> '12.500.000'"""
+    v = int(round(float(n or 0)))
+    return ("-" if v < 0 else "") + f"{abs(v):,}".replace(",", ".")
+
+
+def leave_row(l: dict) -> tuple:
+    return (l["code"], l["name"], LEAVE_VI.get(l["type"], l["type"]), l["day_from"], l["day_to"],
+            l["days"], l.get("reason", ""), LEAVE_STATUS_VI.get(l["status"], l["status"]))
+
+
+def payroll_row(p: dict) -> tuple:
+    return (p["code"], p["name"], p["days_present"], p["paid_leave"], p["absent"], p["late_minutes"],
+            money(p["base_salary"]), money(p["allowance"]), money(-p["late_penalty"]), money(p["net_salary"]))
+
+
+def access_row(a: dict) -> tuple:
+    return (a["ts"].replace("T", " "), a.get("zone") or a.get("device_id", ""), a.get("name") or "?",
+            a.get("uid", ""), a.get("method", ""), ACCESS_VI.get(a["result"], a["result"]), a.get("reason", ""))
+
+
+def login_error(user: dict | None) -> str:
+    """App Desktop dành cho quản trị/trưởng phòng; nhân viên dùng App điện thoại."""
+    if not user:
+        return "Chưa đăng nhập"
+    if user.get("role") not in DESKTOP_ROLES:
+        return "Tài khoản nhân viên – hãy dùng App điện thoại. Desktop dành cho quản trị/trưởng phòng."
+    return ""

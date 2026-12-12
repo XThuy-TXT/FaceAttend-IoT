@@ -48,6 +48,8 @@
     if (!e.name || !String(e.name).trim()) errors.name = "Bắt buộc nhập họ tên";
     if (e.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e.email)) errors.email = "Email không hợp lệ";
     if (e.phone && !/^[0-9+ ]{8,15}$/.test(e.phone)) errors.phone = "Số điện thoại không hợp lệ";
+    if (e.base_salary !== undefined && e.base_salary !== "" && !(+e.base_salary >= 0)) errors.base_salary = "Lương không hợp lệ";
+    if (e.rfid_uid && !normalizeUid(e.rfid_uid)) errors.rfid_uid = "UID dạng 01:02:03:04";
     return errors;
   }
   /* Gộp các lượt VÀO/RA thành 1 dòng / nhân viên / ngày (cho bảng công). */
@@ -83,6 +85,64 @@
       tone: a.status === "LATE" || a.status === "EARLY_LEAVE" ? "warn" : "ok",
     };
   }
+
+  /* ===== v2: quản lý nhân viên ===== */
+  const LEAVE_VI = { ANNUAL: "Phép năm", SICK: "Ốm", PERSONAL: "Việc riêng", UNPAID: "Không lương" };
+  const LEAVE_STATUS_VI = { PENDING: "Chờ duyệt", APPROVED: "Đã duyệt", REJECTED: "Từ chối", CANCELLED: "Đã huỷ" };
+  const CONTRACT_VI = { PROBATION: "Thử việc", OFFICIAL: "Chính thức", PART_TIME: "Bán thời gian", RESIGNED: "Đã nghỉ việc" };
+  const ROLE_VI = { ADMIN: "Quản trị", MANAGER: "Trưởng phòng", EMPLOYEE: "Nhân viên" };
+  const ACCESS_VI = { GRANTED: "Mở cửa", DENIED: "Từ chối", NEED_PIN: "Chờ PIN", NEED_FACE: "Chờ khuôn mặt", FORCED: "Cửa bị cạy" };
+  /* Màn hình nào hiện cho vai trò nào (phân quyền phía giao diện; server vẫn kiểm tra lại). */
+  const VIEWS_BY_ROLE = {
+    ADMIN: ["dashboard", "employees", "attendance", "report", "shifts", "leaves", "payroll", "access", "kiosk", "iot", "me"],
+    MANAGER: ["dashboard", "employees", "attendance", "report", "shifts", "leaves", "payroll", "access", "kiosk", "me"],
+    EMPLOYEE: ["me", "kiosk"],
+  };
+  function leaveTypeLabel(t) { return LEAVE_VI[t] || t || ""; }
+  function leaveStatusLabel(s) { return LEAVE_STATUS_VI[s] || s || ""; }
+  function leaveStatusClass(s) { return { APPROVED: "ok", PENDING: "warn", REJECTED: "err" }[s] || "muted"; }
+  function contractLabel(c) { return CONTRACT_VI[c] || c || ""; }
+  function roleLabel(r) { return ROLE_VI[r] || r || ""; }
+  function accessLabel(r) { return ACCESS_VI[r] || r || ""; }
+  function accessClass(r) { return { GRANTED: "ok", DENIED: "err", FORCED: "err" }[r] || "warn"; }
+  function viewsFor(role) { return VIEWS_BY_ROLE[role] || []; }
+  function canSee(role, view) { return viewsFor(role).indexOf(view) >= 0; }
+  /* 12500000 -> "12.500.000 ₫" (không phụ thuộc Intl để chạy giống nhau trên Node/trình duyệt) */
+  function formatMoney(n) {
+    const v = Math.round(+n || 0), neg = v < 0;
+    const s = String(Math.abs(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    return (neg ? "-" : "") + s + " ₫";
+  }
+  function minToHHMM(m) { return pad(Math.floor(m / 60)) + ":" + pad(m % 60); }
+  function validatePin(p) { return /^\d{4,8}$/.test(String(p || "")) ? "" : "PIN gồm 4–8 chữ số"; }
+  function normalizeUid(uid) {
+    const hex = String(uid || "").replace(/[^0-9a-fA-F]/g, "").toUpperCase();
+    if (!hex) return "";
+    if (/[:\s-]/.test(uid)) {
+      return String(uid).trim().split(/[:\s-]+/).map((x) => x.toUpperCase().padStart(2, "0")).join(":");
+    }
+    return hex.length % 2 ? "" : hex.match(/../g).join(":");
+  }
+  function weekdaysBetween(fromIso, toIso) {
+    if (!fromIso || !toIso || fromIso > toIso) return 0;
+    let n = 0;
+    const d = new Date(fromIso + "T00:00:00"), end = new Date(toIso + "T00:00:00");
+    while (d <= end) { const w = d.getDay(); if (w !== 0 && w !== 6) n++; d.setDate(d.getDate() + 1); }
+    return n;
+  }
+  function validateLeave(l, todayIso) {
+    const e = {};
+    if (!LEAVE_VI[l.type]) e.type = "Chọn loại nghỉ";
+    if (!l.day_from) e.day_from = "Chọn ngày bắt đầu";
+    if (!l.day_to) e.day_to = "Chọn ngày kết thúc";
+    if (l.day_from && l.day_to && l.day_from > l.day_to) e.day_to = "Ngày kết thúc phải sau ngày bắt đầu";
+    else if (l.day_from && l.day_to && !weekdaysBetween(l.day_from, l.day_to)) e.day_to = "Khoảng này toàn ngày nghỉ cuối tuần";
+    if (todayIso && l.day_from && l.day_from < todayIso && l.type === "ANNUAL") e.day_from = "Phép năm phải xin trước";
+    return e;
+  }
   return { statusLabel, kindLabel, statusClass, isoDate, formatTime, formatDateVi, escapeHtml,
-    validateEmployee, groupByDay, workHours, recognitionMessage };
+    validateEmployee, groupByDay, workHours, recognitionMessage,
+    leaveTypeLabel, leaveStatusLabel, leaveStatusClass, contractLabel, roleLabel, accessLabel, accessClass,
+    viewsFor, canSee, formatMoney, minToHHMM, validatePin, normalizeUid, weekdaysBetween, validateLeave,
+    LEAVE_TYPES: Object.keys(LEAVE_VI), CONTRACT_TYPES: Object.keys(CONTRACT_VI) };
 });

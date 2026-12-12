@@ -150,3 +150,82 @@ RecognitionMessage recognitionMessage(Map<String, dynamic>? res, int myId) {
     true,
   );
 }
+
+// ===================== v2: quản lý nhân viên =====================
+const leaveTypeVi = {'ANNUAL': 'Phép năm', 'SICK': 'Ốm', 'PERSONAL': 'Việc riêng', 'UNPAID': 'Không lương'};
+const leaveStatusVi = {'PENDING': 'Chờ duyệt', 'APPROVED': 'Đã duyệt', 'REJECTED': 'Từ chối', 'CANCELLED': 'Đã huỷ'};
+const roleVi = {'ADMIN': 'Quản trị', 'MANAGER': 'Trưởng phòng', 'EMPLOYEE': 'Nhân viên'};
+
+String leaveTypeLabel(String? t) => leaveTypeVi[t] ?? (t ?? '');
+String leaveStatusLabel(String? s) => leaveStatusVi[s] ?? (s ?? '');
+String roleLabel(String? r) => roleVi[r] ?? (r ?? '');
+
+String leaveStatusTone(String? s) => switch (s) {
+      'APPROVED' => 'ok',
+      'PENDING' => 'warn',
+      'REJECTED' => 'err',
+      _ => 'muted',
+    };
+
+/// 12500000 -> "12.500.000 ₫"
+String formatMoney(num? n) {
+  final v = (n ?? 0).round();
+  final s = v.abs().toString();
+  final buf = StringBuffer();
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) buf.write('.');
+    buf.write(s[i]);
+  }
+  return '${v < 0 ? '-' : ''}$buf ₫';
+}
+
+/// Số ngày làm việc (T2–T6) giữa hai ngày ISO, tính cả hai đầu.
+int weekdaysBetween(String? from, String? to) {
+  final a = DateTime.tryParse(from ?? ''), b = DateTime.tryParse(to ?? '');
+  if (a == null || b == null || a.isAfter(b)) return 0;
+  var n = 0;
+  for (var d = a; !d.isAfter(b); d = d.add(const Duration(days: 1))) {
+    if (d.weekday <= 5) n++;
+  }
+  return n;
+}
+
+/// Kiểm tra đơn nghỉ trước khi gửi; trả về thông báo lỗi đầu tiên hoặc null.
+String? validateLeave(String? type, String? from, String? to, String today) {
+  if (!leaveTypeVi.containsKey(type)) return 'Chọn loại nghỉ';
+  if (from == null || from.isEmpty) return 'Chọn ngày bắt đầu';
+  if (to == null || to.isEmpty) return 'Chọn ngày kết thúc';
+  if (from.compareTo(to) > 0) return 'Ngày kết thúc phải sau ngày bắt đầu';
+  if (weekdaysBetween(from, to) == 0) return 'Khoảng này toàn ngày nghỉ cuối tuần';
+  if (type == 'ANNUAL' && from.compareTo(today) < 0) return 'Phép năm phải xin trước';
+  return null;
+}
+
+String? validatePin(String? p) => RegExp(r'^\d{4,8}$').hasMatch(p ?? '') ? null : 'PIN gồm 4–8 chữ số';
+
+/// Phiếu lương thành các dòng (nhãn, giá trị); dòng cuối là Thực lĩnh.
+List<(String, String)> payslipRows(Map<String, dynamic>? p) {
+  if (p == null) return const [];
+  return [
+    ('Ngày công chuẩn', '${p['standard_days']}'),
+    ('Ngày có mặt', '${p['days_present']}'),
+    ('Phép có lương', '${p['paid_leave']}'),
+    ('Nghỉ không lương', '${p['unpaid_leave']}'),
+    ('Vắng không phép', '${p['absent']}'),
+    ('Lương cơ bản', formatMoney(p['base_salary'] as num?)),
+    ('Phụ cấp', formatMoney(p['allowance'] as num?)),
+    ('Phạt đi muộn (${p['late_minutes']} phút)', '-${formatMoney(p['late_penalty'] as num?)}'),
+    ('Thực lĩnh', formatMoney(p['net_salary'] as num?)),
+  ];
+}
+
+/// Một dòng lịch ca: (nhãn ngày "T2 14/12", nội dung, tông màu)
+(String, String, String) scheduleLine(Map<String, dynamic> d) {
+  const wd = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+  final day = d['day'] as String;
+  final dt = DateTime.parse(day);
+  final label = '${wd[dt.weekday - 1]} ${formatDateVi(day).substring(0, 5)}';
+  if (d['leave'] != null) return (label, 'Nghỉ: ${leaveTypeLabel(d['leave'] as String?)}', 'warn');
+  if (d['weekend'] == true) return (label, 'Nghỉ cuối tuần', 'muted');
+  return (label, '${d['shift']}', 'ok');
+}

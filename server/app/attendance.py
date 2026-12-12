@@ -12,10 +12,20 @@ from .db import Database
 
 
 class AttendanceService:
-    def __init__(self, db: Database, shift_start: int, shift_end: int, grace: int, cooldown_s: int):
+    def __init__(self, db: Database, shift_start: int, shift_end: int, grace: int, cooldown_s: int,
+                 shift_resolver=None, leave_resolver=None):
         self.db = db
         self.shift_start, self.shift_end = shift_start, shift_end
         self.grace, self.cooldown_s = grace, cooldown_s
+        # v2: ca riêng của từng người (hr.HRService.shift_for) và ngày nghỉ có duyệt (hr.HRService.leave_on)
+        self.shift_resolver = shift_resolver
+        self.leave_resolver = leave_resolver
+
+    def shift_of(self, emp_id: int, day: str) -> tuple[int, int, int, str]:
+        if self.shift_resolver:
+            s = self.shift_resolver(emp_id, day)
+            return s["start"], s["end"], s["grace"], s["label"]
+        return self.shift_start, self.shift_end, self.grace, "Mặc định"
 
     def decide_kind(self, emp_id: int, now: datetime) -> str | None:
         """Lần đầu trong ngày = IN, các lần sau = OUT. Trả None nếu trong thời gian chờ (chống trùng)."""
@@ -37,13 +47,15 @@ class AttendanceService:
             rec["duplicate"] = True
             return rec
         minute = now.hour * 60 + now.minute
-        st, off = attcodec.classify(minute, kind == "IN", self.shift_start, self.shift_end, self.grace)
+        start, end, grace, label = self.shift_of(emp_id, now.date().isoformat())
+        st, off = attcodec.classify(minute, kind == "IN", start, end, grace)
         rec = self.db.add_attendance({
             "employee_id": emp_id, "ts": now.isoformat(), "day": now.date().isoformat(),
             "kind": kind, "status": attcodec.STATUS_NAMES[st], "minutes_off": off,
             "device_id": device_id, "score": score,
         })
         rec["duplicate"] = False
+        rec["shift"] = label
         return rec
 
     def daily_summary(self, day: str) -> dict:
@@ -51,8 +63,11 @@ class AttendanceService:
         recs = self.db.list_attendance(day, day, limit=100000)
         ins = {r["employee_id"]: r for r in recs if r["kind"] == "IN"}
         late = sum(1 for r in ins.values() if r["status"] == "LATE")
+        on_leave = 0
+        if self.leave_resolver:
+            on_leave = sum(1 for e in emps if e["id"] not in ins and self.leave_resolver(e["id"], day))
         return {"day": day, "total_employees": len(emps), "present": len(ins),
-                "absent": max(len(emps) - len(ins), 0), "late": late,
+                "absent": max(len(emps) - len(ins) - on_leave, 0), "late": late, "on_leave": on_leave,
                 "on_time": len(ins) - late, "events": len(recs)}
 
     def monthly_report(self, month: str) -> list[dict]:

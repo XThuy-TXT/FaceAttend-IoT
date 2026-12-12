@@ -18,6 +18,7 @@ class _SetupScreenState extends State<SetupScreen> {
   late final TextEditingController _server =
       TextEditingController(text: widget.initialServer ?? 'http://192.168.1.10:8000');
   late final TextEditingController _code = TextEditingController(text: widget.initialCode ?? '');
+  final TextEditingController _pw = TextEditingController();
   String? _error;
   bool _busy = false;
 
@@ -28,8 +29,8 @@ class _SetupScreenState extends State<SetupScreen> {
       setState(() => _error = 'Địa chỉ server không hợp lệ');
       return;
     }
-    if (code.isEmpty) {
-      setState(() => _error = 'Hãy nhập mã nhân viên');
+    if (code.isEmpty || _pw.text.isEmpty) {
+      setState(() => _error = 'Hãy nhập mã nhân viên và mật khẩu');
       return;
     }
     setState(() {
@@ -38,13 +39,19 @@ class _SetupScreenState extends State<SetupScreen> {
     });
     try {
       final api = ApiClient(server);
-      final emp = await api.employeeByCode(code);
+      final user = await api.login(code, _pw.text);
+      final me = await api.me();
+      if (me['employee'] == null) {
+        setState(() => _error = 'Tài khoản quản trị không dùng app nhân viên – hãy dùng trang Web');
+        return;
+      }
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('server', server);
       await prefs.setString('code', code);
+      await prefs.setString('token', api.token);
       if (!mounted) return;
-      Navigator.of(context)
-          .pushReplacement(MaterialPageRoute(builder: (_) => HomeScreen(api: api, employee: emp)));
+      Navigator.of(context).pushReplacement(MaterialPageRoute(
+          builder: (_) => HomeScreen(api: api, me: me, mustChangePassword: user['must_change'] == 1)));
     } on ApiException catch (e) {
       setState(() => _error = e.message);
     } finally {
@@ -82,6 +89,13 @@ class _SetupScreenState extends State<SetupScreen> {
             controller: _code,
             textCapitalization: TextCapitalization.characters,
             decoration: const InputDecoration(labelText: 'Mã nhân viên (ví dụ NV001)', border: OutlineInputBorder()),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _pw,
+            obscureText: true,
+            decoration: const InputDecoration(
+                labelText: 'Mật khẩu', helperText: 'Mặc định 123456 – đổi ngay sau lần đầu', border: OutlineInputBorder()),
             onSubmitted: (_) => _login(),
           ),
           if (_error != null) ...[
@@ -92,7 +106,7 @@ class _SetupScreenState extends State<SetupScreen> {
           FilledButton(
             onPressed: _busy ? null : _login,
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-            child: _busy ? const CircularProgressIndicator(color: Colors.white) : const Text('Tiếp tục'),
+            child: _busy ? const CircularProgressIndicator(color: Colors.white) : const Text('Đăng nhập'),
           ),
         ],
       ),

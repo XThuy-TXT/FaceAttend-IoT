@@ -98,4 +98,47 @@ void main() {
       expect(dup.tone, 'info');
     });
   });
+
+  group('v2 quản lý nhân viên', () {
+    test('formatMoney', () {
+      expect(formatMoney(12500000), '12.500.000 ₫');
+      expect(formatMoney(0), '0 ₫');
+      expect(formatMoney(-20000), '-20.000 ₫');
+      expect(formatMoney(999), '999 ₫');
+      expect(formatMoney(null), '0 ₫');
+    });
+    test('weekdaysBetween + validateLeave', () {
+      expect(weekdaysBetween('2026-12-14', '2026-12-20'), 5);
+      expect(weekdaysBetween('2026-12-19', '2026-12-20'), 0);
+      expect(validateLeave('SICK', '2026-12-14', '2026-12-15', '2026-12-14'), isNull);
+      expect(validateLeave('X', '2026-12-14', '2026-12-15', '2026-12-14'), 'Chọn loại nghỉ');
+      expect(validateLeave('ANNUAL', '2026-12-16', '2026-12-15', '2026-12-14'), contains('sau ngày'));
+      expect(validateLeave('ANNUAL', '2026-12-19', '2026-12-20', '2026-12-14'), contains('cuối tuần'));
+      expect(validateLeave('ANNUAL', '2026-12-01', '2026-12-02', '2026-12-10'), contains('xin trước'));
+    });
+    test('PIN + nhãn', () {
+      expect(validatePin('1234'), isNull);
+      expect(validatePin('12'), isNotNull);
+      expect(leaveTypeLabel('ANNUAL'), 'Phép năm');
+      expect(leaveStatusTone('REJECTED'), 'err');
+      expect(roleLabel('MANAGER'), 'Trưởng phòng');
+    });
+    test('payslipRows', () {
+      final rows = payslipRows({
+        'standard_days': 23, 'days_present': 20, 'paid_leave': 1, 'unpaid_leave': 0, 'absent': 2,
+        'base_salary': 23000000, 'allowance': 500000, 'late_minutes': 15, 'late_penalty': 15000,
+        'net_salary': 21485000,
+      });
+      expect(rows.length, 9);
+      expect(rows.last, ('Thực lĩnh', '21.485.000 ₫'));
+      expect(rows[7].$2, '-15.000 ₫');
+      expect(payslipRows(null), isEmpty);
+    });
+    test('scheduleLine', () {
+      expect(scheduleLine({'day': '2026-12-14', 'shift': 'Ca sáng 06:00–14:00', 'leave': null, 'weekend': false}),
+          ('T2 14/12', 'Ca sáng 06:00–14:00', 'ok'));
+      expect(scheduleLine({'day': '2026-12-15', 'shift': 'x', 'leave': 'SICK', 'weekend': false}).$2, 'Nghỉ: Ốm');
+      expect(scheduleLine({'day': '2026-12-20', 'shift': 'x', 'leave': null, 'weekend': true}).$1, 'CN 20/12');
+    });
+  });
 }
