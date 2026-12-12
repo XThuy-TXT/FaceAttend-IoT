@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Trạm nhân viên ảo (RFID) · FaceAttend-IoT</title>
+  <link rel="stylesheet" href="sim.css" />
+  <style>
+    .st-grid { display:grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .pcb { background:#1f3a2f; border-radius: 14px; padding: 16px; color:#cfe9df; display:grid; gap: 14px; }
+    .pcb .lab { font: 600 11px Consolas, monospace; color:#8fb3a4; letter-spacing:.5px; margin-bottom: 4px; }
+    .oled { background:#05070a; border: 6px solid #10151b; border-radius: 6px; padding: 6px 8px; font: 14px/18px "Consolas", monospace;
+            color:#9fe8ff; white-space: pre; height: 128px; overflow:hidden; box-shadow: inset 0 0 18px rgba(80,170,255,.15); }
+    .oled .title { background:#9fe8ff; color:#05070a; padding: 0 3px; margin: -2px -4px 4px; }
+    .keypad { display:grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background:#e9e4d8; padding: 8px; border-radius: 10px; }
+    .keypad button { all:unset; text-align:center; padding: 10px 0; border-radius: 8px; background:#fff; color:#1d2320; font: 700 16px Consolas, monospace;
+                     box-shadow: 0 2px 0 #b9b2a2; cursor:pointer; }
+    .keypad button.fn { background:#2f6fd1; color:#fff; box-shadow: 0 2px 0 #1d4b91; }
+    .keypad button:active { transform: translateY(2px); box-shadow:none; }
+    .reader { display:grid; grid-template-columns: 110px 1fr; gap: 12px; align-items:center; }
+    .antenna { width:110px; height:80px; border-radius: 8px; background:#2f4fa0; display:grid; place-items:center; font: 600 11px Consolas, monospace;
+               color:#dfe8ff; border: 3px dashed #9fb6ef; transition: box-shadow .2s; }
+    .antenna.hit { box-shadow: 0 0 0 6px rgba(255,214,0,.7); }
+    .cards { display:flex; flex-wrap: wrap; gap: 6px; }
+    .card-btn { all:unset; cursor:pointer; padding: 7px 10px; border-radius: 8px; color:#fff; font: 600 12px "Segoe UI", sans-serif; min-width: 92px; }
+    .card-btn small { display:block; font: 11px Consolas, monospace; opacity:.85; }
+    .outs { display:grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .out { background:#173027; border-radius: 10px; padding: 10px; text-align:center; font-size: 13px; }
+    .led { width: 22px; height: 22px; border-radius: 50%; margin: 6px auto; background:#3b2020; transition: all .15s; }
+    .led.green.on { background:#3dff8a; box-shadow: 0 0 14px #3dff8a; } .led.green { background:#1d4a32; }
+    .led.red.on { background:#ff5151; box-shadow: 0 0 14px #ff5151; }
+    .lock { font-size: 28px; }
+    .switch { display:flex; gap: 6px; justify-content:center; margin-top: 6px; }
+    .switch button { all:unset; cursor:pointer; padding: 4px 10px; border-radius: 6px; background:#2a4a3e; font-size: 12px; }
+    .switch button.on { background:#e0a100; color:#1d1a10; font-weight: 700; }
+    video { width: 100%; border-radius: 10px; background:#000; aspect-ratio: 4/3; object-fit: cover; }
+    #serial { background:#0d1512; color:#9fe0c2; font: 12px/1.5 Consolas, monospace; height: 230px; overflow:auto; border-radius: 8px; padding: 8px; white-space: pre-wrap; margin: 0; }
+    .row { display:flex; gap: 8px; align-items:center; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+    .row input { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; }
+    @media (max-width: 900px) { .st-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<header>
+  <div><b>Trạm nhân viên ảo · RFID + PIN + khuôn mặt</b><span class="sub">Cùng máy trạng thái với firmware/station (Wokwi) · gọi thẳng server, không cần Internet</span></div>
+  <div class="hdr-right">
+    <span class="chip on" id="st-chip">station-01</span>
+    <a class="btn ghost" href="index.html">Bo mạch ESP32-CAM</a>
+    <a class="btn ghost" href="/web/">← Web quản trị</a>
+  </div>
+</header>
+
+<main class="st-grid" style="display:grid">
+  <section>
+    <div class="pcb">
+      <div><div class="lab">OLED SSD1306 128×64 · I2C SDA21 SCL22</div><div class="oled" id="oled"></div></div>
+      <div class="reader">
+        <div class="antenna" id="antenna">RC522<br>SPI · SS5</div>
+        <div><div class="lab">Đặt thẻ lên đầu đọc (phím tắt b g y r n k)</div><div class="cards" id="cards"></div></div>
+      </div>
+      <div><div class="lab">Bàn phím 4×4 · A = đổi trạm · # = gửi PIN · * = huỷ · C = xoá</div><div class="keypad" id="keypad"></div></div>
+      <div class="outs">
+        <div class="out"><div class="lab">RELAY GPIO16</div><div class="lock" id="lock">🔒</div><div class="led green" id="led-lock"></div>Khoá cửa</div>
+        <div class="out"><div class="lab">LED GPIO2</div><div class="led red" id="led-alarm"></div>Báo động</div>
+        <div class="out"><div class="lab">REED GPIO34</div>Công tắc cửa
+          <div class="switch"><button id="door-close" class="on">Đóng</button><button id="door-open">Mở</button></div></div>
+      </div>
+    </div>
+  </section>
+  <section>
+    <div class="panel">
+      <div class="panel-title">Camera xác thực <span class="hint">dùng khi khu vực yêu cầu khuôn mặt (Phòng server)</span></div>
+      <video id="cam" autoplay playsinline muted></video>
+      <div class="row" style="margin-top:8px">
+        <button class="btn" style="background:var(--brand);color:#fff" id="btn-cam">Bật webcam</button>
+        <label>API key <input id="dev-key" value="esp32-demo-key" size="14" /></label>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Serial monitor</div>
+      <pre id="serial"></pre>
+    </div>
+    <div class="panel" style="font-size:13px;color:var(--muted)">
+      <b style="color:var(--ink)">Kịch bản thử:</b> (1) Thẻ xanh dương ở station-01 → mở cửa + chấm công.
+      (2) Thẻ đỏ → TỪ CHỐI (quẹt 3 lần → cảnh báo IoT). (3) Bấm <b>A</b> sang station-02, thẻ xanh dương → nhập PIN <b>1234</b> + <b>#</b>
+      → camera nhận diện (cần đăng ký mặt cho NV001 và đang trong giờ ca). (4) Gạt cửa <b>Mở</b> khi chưa quẹt → BÁO ĐỘNG.
+    </div>
+  </section>
+</main>
+
+<script src="../js/stationsim.js"></script>
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s);
+  const { Station, CARDS } = window.StationSim;
+  let stream = null, audio = null;
+
+  function serial(t) {
+    const el = $("#serial"), ts = new Date().toLocaleTimeString("vi-VN", { hour12: false });
+    el.textContent += `${ts} -> ${t}\n`; el.scrollTop = el.scrollHeight;
+  }
+  function tone(freq, ms) {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = "square"; o.frequency.value = freq; g.gain.value = 0.04; o.connect(g); g.connect(audio.destination);
+      o.start(); o.stop(audio.currentTime + ms / 1000);
+    } catch (e) { /* không có âm thanh */ }
+  }
+  const BEEPS = { ok: [[2700, 120]], short: [[2700, 40]], fail: [[900, 80], [900, 80], [900, 80]], alarm: [[1800, 150], [1800, 150], [1800, 150], [1800, 150]] };
+  async function beep(kind) { for (const [f, ms] of BEEPS[kind] || []) { tone(f, ms); await new Promise((r) => setTimeout(r, ms + 60)); } }
+
+  async function post(path, body, raw) {
+    const headers = { "X-Api-Key": $("#dev-key").value };
+    if (!raw) headers["Content-Type"] = "application/json"; else headers["Content-Type"] = "image/jpeg";
+    try {
+      const r = await fetch(path, { method: "POST", headers, body: raw || JSON.stringify(body) });
+      return { status: r.status, body: await r.json().catch(() => ({})) };
+    } catch (e) { return { status: 0, body: { detail: "Không kết nối được server" } }; }
+  }
+  async function grab() {
+    const v = $("#cam");
+    if (!stream || !v.videoWidth) return null;
+    const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight;
+    c.getContext("2d").drawImage(v, 0, 0);
+    return new Promise((r) => c.toBlob(r, "image/jpeg", 0.85));
+  }
+
+  const st = new Station({
+    now: () => Date.now(),
+    scan: (dev, uid, pin) => post("/api/access/scan", pin ? { device_id: dev, uid, pin } : { device_id: dev, uid }),
+    door: (dev, open) => post("/api/access/door", { device_id: dev, open }),
+    face: async (cam) => {
+      if (!stream) { serial("Webcam chưa bật – bấm 'Bật webcam' rồi quẹt lại"); }
+      const jpg = await grab();
+      if (!jpg) return { status: 0, body: { recognized: false, reason: "no_camera" } };
+      return post(`/api/devices/${encodeURIComponent(cam)}/face-check`, null, jpg);
+    },
+    onScreen: ({ title, lines }) => {
+      $("#oled").innerHTML = `<div class="title">${esc(title.padEnd(21))}</div>` + lines.map(esc).join("\n");
+      $("#st-chip").textContent = st.station.id;
+    },
+    onRelay: (on) => { $("#led-lock").classList.toggle("on", on); $("#lock").textContent = on ? "🔓" : "🔒"; serial("Relay " + (on ? "BẬT (mở khoá)" : "TẮT (khoá)")); },
+    onAlarm: (on) => $("#led-alarm").classList.toggle("on", on),
+    onBeep: beep,
+    onLog: serial,
+  });
+  function esc(s) { return String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]); }
+
+  $("#cards").innerHTML = CARDS.map((c) => `<button class="card-btn" style="background:${c.color}" data-uid="${c.uid}">${c.name}<small>${c.uid}</small></button>`).join("");
+  async function present(uid) {
+    $("#antenna").classList.add("hit"); setTimeout(() => $("#antenna").classList.remove("hit"), 500);
+    await st.card(uid);
+  }
+  $("#cards").addEventListener("click", (e) => { const b = e.target.closest("[data-uid]"); if (b) present(b.dataset.uid); });
+  const KEYS = ["1", "2", "3", "A", "4", "5", "6", "B", "7", "8", "9", "C", "*", "0", "#", "D"];
+  $("#keypad").innerHTML = KEYS.map((k) => `<button class="${/[A-D*#]/.test(k) ? "fn" : ""}" data-k="${k}">${k}</button>`).join("");
+  $("#keypad").addEventListener("click", (e) => { const b = e.target.closest("[data-k]"); if (b) { tone(2700, 20); st.key(b.dataset.k); } });
+  document.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT") return;
+    const card = CARDS.find((c) => c.key === e.key);
+    if (card && st.state === "IDLE") return present(card.uid);
+    const k = e.key.toUpperCase();
+    if (KEYS.includes(k) || e.key === "Enter") st.key(e.key === "Enter" ? "#" : k);
+  });
+  function setDoor(open) {
+    $("#door-open").classList.toggle("on", open); $("#door-close").classList.toggle("on", !open); st.door(open);
+  }
+  $("#door-open").onclick = () => setDoor(true);
+  $("#door-close").onclick = () => setDoor(false);
+  $("#btn-cam").onclick = async () => {
+    if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; $("#btn-cam").textContent = "Bật webcam"; return; }
+    try { stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } }); $("#cam").srcObject = stream; $("#btn-cam").textContent = "Tắt webcam"; }
+    catch (e) { serial("Không mở được webcam: " + e.message); }
+  };
+  setInterval(() => st.tick(), 100);
+  serial("Trạm ảo khởi động · RC522 OK · OLED 0x3C OK · server " + location.origin);
+  st.idle();
+})();
+</script>
+</body>
+</html>

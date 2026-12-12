@@ -10,6 +10,12 @@ Topic (base = faceattend/<topic>):
   base/trigger  JSON {"packet":"<hex 16 byte>","source":"webcam"}  (payload_len = 0)
   base/frame    nhị phân: 16 byte header + JPEG
   base/result   JSON {"led","status","code"}  (KHÔNG gửi họ tên/ảnh lên broker công cộng)
+
+v2 – trạm nhân viên (ESP32 + RC522 + OLED + keypad + khoá cửa, firmware/station):
+  base/station/<id>/scan   JSON {"uid":"01:02:03:04","pin":"1234"?}  -> POST /api/access/scan
+                           NEED_FACE -> bridge chụp webcam -> /api/devices/<camera>/face-check -> quẹt lại
+  base/station/<id>/door   JSON {"open":1|0}                          -> POST /api/access/door
+  base/station/<id>/reply  JSON {"decision","lines","unlock_ms","alert"} (tên thật được thay bằng mã NV)
 """
 from __future__ import annotations
 
@@ -24,6 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "server"))
 from app import attcodec  # noqa: E402
+from app.access import ascii_line  # noqa: E402
 
 FLAG_BRIDGE = 0x08  # bit 3: ảnh do bridge chụp thay thiết bị
 
@@ -41,6 +48,88 @@ def http_post_frame(server: str, device: str, key: str, jpeg: bytes, header_hex:
             return e.code, {}
     except urllib.error.URLError as e:
         return 0, {"detail": f"Không kết nối được server: {e.reason}"}
+
+
+def http_json(server: str, path: str, key: str, body: dict | None = None, data: bytes | None = None,
+              ctype: str = "application/json") -> tuple[int, dict]:
+    """POST tới server với API key thiết bị; trả (status, json)."""
+    raw = json.dumps(body).encode() if body is not None else (data or b"")
+    req = urllib.request.Request(server + path, data=raw, method="POST",
+                                 headers={"Content-Type": ctype, "X-Api-Key": key})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return r.status, json.loads(r.read() or b"{}")
+    except urllib.error.HTTPError as e:
+        try:
+            return e.code, json.loads(e.read() or b"{}")
+        except ValueError:
+            return e.code, {}
+    except urllib.error.URLError as e:
+        return 0, {"detail": f"Không kết nối được server: {e.reason}"}
+
+
+class StationBridge:
+    """Chuyển tiếp trạm RFID ảo (Wokwi) <-> server. call(path, body|None, jpeg|None) -> (status, json)."""
+
+    def __init__(self, call, camera=None, log=print):
+        self.call, self.camera, self.log = call, camera, log
+
+    @staticmethod
+    def public_reply(status: int, body: dict) -> dict:
+        """Bỏ họ tên/chấm công chi tiết trước khi gửi lên broker công cộng; OLED chỉ hiện mã NV."""
+        if status != 200:
+            return {"decision": "ERROR", "lines": ["LOI SERVER", f"HTTP {status}"], "unlock_ms": 0}
+        lines = list(body.get("lines") or [])
+        emp = body.get("employee") or {}
+        if emp:
+            name, code = emp.get("name", ""), emp.get("code", "")
+            full, last = ascii_line(name), (ascii_line(name.split()[-1]) if name else "")
+            fixed = []
+            for ln in lines:
+                if full and full in ln:
+                    ln = ln.replace(full, code)
+                elif last and ln.startswith("Xin chao ") and ln.endswith(last):
+                    ln = "Xin chao " + code
+                fixed.append(ln)
+            lines = fixed
+        out = {"decision": body.get("decision", "ERROR"), "lines": lines[:4], "unlock_ms": body.get("unlock_ms", 0)}
+        if "alert" in body:
+            out["alert"] = bool(body["alert"])
+        return out
+
+    def handle_scan(self, station: str, payload: bytes) -> dict:
+        try:
+            msg = json.loads(payload.decode("utf-8"))
+            uid = str(msg["uid"])
+        except (ValueError, KeyError, UnicodeDecodeError):
+            return {"decision": "ERROR", "lines": ["GOI TIN LOI"], "unlock_ms": 0}
+        req = {"device_id": station, "uid": uid}
+        if msg.get("pin"):
+            req["pin"] = str(msg["pin"])
+        st, body = self.call("/api/access/scan", req, None)
+        self.log(f"[station {station}] thẻ {uid} -> {body.get('decision', st)}")
+        if st == 200 and body.get("decision") == "NEED_FACE":
+            cam = body.get("camera_id") or "esp32cam-01"
+            jpeg = self.camera() if self.camera else None
+            if not jpeg:
+                self.log("  không có webcam để xác thực khuôn mặt")
+                return {"decision": "DENIED", "lines": ["KHONG CO CAMERA", "Khong xac thuc mat"], "unlock_ms": 0}
+            fst, fbody = self.call(f"/api/devices/{cam}/face-check", None, jpeg)
+            self.log(f"  khuôn mặt qua {cam}: {fbody.get('code') or fbody.get('reason') or fst}")
+            st, body = self.call("/api/access/scan", req, None)  # quẹt lại sau khi đã có khuôn mặt
+            self.log(f"  quẹt lại -> {body.get('decision', st)}")
+        return self.public_reply(st, body)
+
+    def handle_door(self, station: str, payload: bytes) -> dict | None:
+        try:
+            is_open = bool(int(json.loads(payload.decode("utf-8")).get("open", 0)))
+        except (ValueError, TypeError, UnicodeDecodeError):
+            return None
+        st, body = self.call("/api/access/door", {"device_id": station, "open": is_open}, None)
+        if st == 200 and body.get("alert"):
+            self.log(f"[station {station}] CẢNH BÁO: cửa mở trái phép")
+            return {"decision": "ALARM", "lines": body.get("lines", ["CANH BAO"]), "unlock_ms": 0, "alert": True}
+        return None
 
 
 class Bridge:
@@ -121,13 +210,27 @@ def main():
     import paho.mqtt.client as mqtt
     camera = None if a.no_webcam else make_webcam(a.camera)
     bridge = Bridge(lambda jpg, hx: http_post_frame(a.server, a.device, a.key, jpg, hx), camera)
+
+    def station_call(path, body, jpeg):
+        if jpeg is not None:
+            return http_json(a.server, path, a.key, data=jpeg, ctype="image/jpeg")
+        return http_json(a.server, path, a.key, body=body)
+    stations = StationBridge(station_call, camera)
     base = f"faceattend/{a.topic}"
 
     def on_connect(c, *_):
-        c.subscribe([(base + "/trigger", 1), (base + "/frame", 1), (base + "/status", 1)])
+        c.subscribe([(base + "/trigger", 1), (base + "/frame", 1), (base + "/status", 1),
+                     (base + "/station/+/scan", 1), (base + "/station/+/door", 1)])
         print(f"Đã kết nối {a.broker}, đang nghe {base}/*  -> {a.server}")
 
     def on_message(c, _u, m):
+        if "/station/" in m.topic:
+            station, action = m.topic.split("/station/", 1)[1].split("/", 1)
+            res = stations.handle_scan(station, m.payload) if action == "scan" else stations.handle_door(station, m.payload)
+            if res is not None:
+                print("  ->", res)
+                c.publish(f"{base}/station/{station}/reply", json.dumps(res), qos=1)
+            return
         if m.topic.endswith("/status"):
             print("[status]", m.payload.decode(errors="replace"))
             return
