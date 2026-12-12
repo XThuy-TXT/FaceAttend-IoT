@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f6e56" />
+  <link rel="manifest" href="manifest.json" />
+  <title>FaceAttend · Nhân viên</title>
+  <style>
+    :root { --brand:#0f6e56; --bg:#f4f5f1; --ink:#1d2320; --muted:#6b736e; --line:#e2e5df; --ok:#0f6e56; --okbg:#e5f4ec; --warn:#b86e00; --warnbg:#fff4e0; --err:#b3261e; --errbg:#fdecea; --info:#2d5b9a; --infobg:#e9f0fb; }
+    * { box-sizing: border-box; } body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+    header { background: var(--brand); color:#fff; padding: 18px 18px 22px; }
+    header h1 { margin:0; font-size: 19px; } header p { margin: 4px 0 0; opacity:.85; font-size: 14px; }
+    .wrap { padding: 14px; max-width: 520px; margin: 0 auto; display: grid; gap: 12px; }
+    .card { background:#fff; border:1px solid var(--line); border-radius: 14px; padding: 16px; }
+    .big { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .row { display:flex; justify-content: space-between; align-items:center; gap: 8px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    input { width:100%; font: inherit; padding: 12px; border:1px solid var(--line); border-radius: 10px; font-size: 16px; }
+    .btn { width:100%; font: inherit; font-weight:600; padding: 13px; border-radius: 10px; border: none; background: var(--brand); color:#fff; font-size: 16px; cursor: pointer; }
+    .btn.ghost { background: #fff; color: var(--ink); border:1px solid var(--line); }
+    video { width:100%; border-radius: 12px; background:#000; aspect-ratio: 3/4; object-fit: cover; }
+    .msg { padding: 12px 14px; border-radius: 10px; font-weight: 600; }
+    .ok { background: var(--okbg); color: var(--ok); } .warn { background: var(--warnbg); color: var(--warn); } .err { background: var(--errbg); color: var(--err); } .info { background: var(--infobg); color: var(--info); }
+    .badge { padding: 2px 9px; border-radius: 99px; font-size: 12.5px; font-weight: 600; } .badge.muted { background:#eef0ec; color: var(--muted); }
+    ul { list-style: none; padding: 0; margin: 0; } li { padding: 10px 0; border-bottom: 1px solid var(--line); } li:last-child { border: none; }
+    .grid3 { display:grid; grid-template-columns: repeat(3,1fr); text-align:center; gap: 8px; }
+    .hidden { display:none !important; }
+  </style>
+</head>
+<body>
+  <header><h1 id="hello">FaceAttend</h1><p id="sub">Ứng dụng chấm công cho nhân viên</p></header>
+
+  <div class="wrap" id="login">
+    <div class="card"><p style="margin-top:0">Nhập mã nhân viên của bạn để xem công và chấm công bằng camera điện thoại.</p>
+      <input id="code" placeholder="Ví dụ: NV001" autocomplete="off" />
+      <div style="height:10px"></div><button class="btn" id="btn-login">Tiếp tục</button>
+      <div class="msg err hidden" id="login-err" style="margin-top:10px"></div></div>
+  </div>
+
+  <div class="wrap hidden" id="home">
+    <div class="card"><div class="row"><div><div class="muted">Hôm nay</div><div class="big" id="today-in">–</div><div class="muted" id="today-detail">Chưa chấm công</div></div>
+      <span class="badge muted" id="today-badge"></span></div></div>
+    <div class="card" id="cam-card">
+      <button class="btn" id="btn-cam">Chấm công bằng khuôn mặt</button>
+      <video id="video" class="hidden" autoplay playsinline muted></video>
+      <div class="msg info hidden" id="cam-msg" style="margin-top:10px"></div>
+    </div>
+    <div class="card"><div class="muted" style="margin-bottom:8px">Tháng này</div>
+      <div class="grid3"><div><div class="big" id="m-days">–</div><div class="muted">Ngày công</div></div>
+        <div><div class="big" id="m-late">–</div><div class="muted">Lần muộn</div></div>
+        <div><div class="big" id="m-early">–</div><div class="muted">Về sớm</div></div></div></div>
+    <div class="card"><div class="muted" style="margin-bottom:4px">Lịch sử 14 ngày</div><ul id="history"></ul></div>
+    <button class="btn ghost" id="btn-logout">Đổi nhân viên</button>
+  </div>
+
+  <script src="/web/js/utils.js"></script>
+  <script src="js/mobile.js"></script>
+  <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});</script>
+</body>
+</html>

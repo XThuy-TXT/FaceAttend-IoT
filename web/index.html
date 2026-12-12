@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FaceAttend-IoT · Quản trị chấm công</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <div class="logo">FaceAttend-IoT<small>Chấm công khuôn mặt · IoT</small></div>
+    <button data-view="dashboard" class="active">Tổng quan</button>
+    <button data-view="employees">Nhân viên</button>
+    <button data-view="attendance">Chấm công</button>
+    <button data-view="report">Báo cáo tháng</button>
+    <button data-view="kiosk">Chấm công thử (webcam)</button>
+    <button data-view="iot">Thiết bị &amp; IoT</button>
+    <a href="sim/" style="all:unset;cursor:pointer;padding:10px 12px;border-radius:8px;font-size:14px;color:#f0c24b">Bo mạch ảo (mô phỏng) ↗</a>
+    <div class="foot" id="sysinfo">Đang kết nối…</div>
+  </aside>
+
+  <main>
+    <!-- TỔNG QUAN -->
+    <section id="view-dashboard">
+      <h1>Tổng quan hôm nay</h1>
+      <p class="sub" id="today-label"></p>
+      <div class="grid stats">
+        <div class="card stat"><div class="label">Tổng nhân viên</div><div class="value" id="st-total">–</div></div>
+        <div class="card stat ok"><div class="label">Có mặt</div><div class="value" id="st-present">–</div></div>
+        <div class="card stat warn"><div class="label">Đi muộn</div><div class="value" id="st-late">–</div></div>
+        <div class="card stat err"><div class="label">Vắng</div><div class="value" id="st-absent">–</div></div>
+      </div>
+      <div class="card">
+        <div class="toolbar"><strong>Lượt chấm công gần nhất</strong><span class="spacer"></span><button class="btn sm" id="btn-refresh">Làm mới</button></div>
+        <table><thead><tr><th>Thời gian</th><th>Nhân viên</th><th>Loại</th><th>Trạng thái</th><th>Thiết bị</th><th class="num">Điểm AI</th></tr></thead>
+          <tbody id="recent-body"></tbody></table>
+      </div>
+    </section>
+
+    <!-- NHÂN VIÊN -->
+    <section id="view-employees" class="hidden">
+      <h1>Quản lý nhân viên</h1>
+      <p class="sub">Thêm, sửa, xoá nhân viên và đăng ký khuôn mặt (nên 3–5 ảnh/người).</p>
+      <div class="card">
+        <div class="toolbar">
+          <input id="emp-search" placeholder="Tìm theo tên, mã, phòng ban…" style="width:280px" />
+          <span class="spacer"></span>
+          <button class="btn primary" id="btn-add-emp">+ Thêm nhân viên</button>
+        </div>
+        <table><thead><tr><th>Mã</th><th>Họ tên</th><th>Phòng ban</th><th>Chức vụ</th><th class="num">Ảnh mặt</th><th>Trạng thái</th><th></th></tr></thead>
+          <tbody id="emp-body"></tbody></table>
+      </div>
+    </section>
+
+    <!-- CHẤM CÔNG -->
+    <section id="view-attendance" class="hidden">
+      <h1>Bảng chấm công</h1>
+      <p class="sub">Mỗi dòng là một nhân viên trong một ngày (giờ vào đầu tiên, giờ ra cuối cùng).</p>
+      <div class="card">
+        <div class="toolbar">
+          <label>Từ ngày <input type="date" id="att-from" /></label>
+          <label>Đến ngày <input type="date" id="att-to" /></label>
+          <label>Nhân viên <select id="att-emp"><option value="">Tất cả</option></select></label>
+          <span class="spacer"></span>
+          <button class="btn" id="btn-att-filter">Lọc</button>
+          <a class="btn" id="btn-export" href="#">Xuất CSV (Excel)</a>
+        </div>
+        <table><thead><tr><th>Ngày</th><th>Mã</th><th>Họ tên</th><th>Giờ vào</th><th>Giờ ra</th><th class="num">Số giờ</th><th>Trạng thái</th></tr></thead>
+          <tbody id="att-body"></tbody></table>
+      </div>
+    </section>
+
+    <!-- BÁO CÁO -->
+    <section id="view-report" class="hidden">
+      <h1>Báo cáo công tháng</h1>
+      <p class="sub">Tổng hợp ngày công, số lần đi muộn và về sớm.</p>
+      <div class="card">
+        <div class="toolbar"><label>Tháng <input type="month" id="rep-month" /></label><button class="btn" id="btn-rep">Xem</button></div>
+        <table><thead><tr><th>Mã</th><th>Họ tên</th><th>Phòng ban</th><th class="num">Ngày công</th><th class="num">Lần muộn</th><th class="num">Phút muộn</th><th class="num">Về sớm</th></tr></thead>
+          <tbody id="rep-body"></tbody></table>
+      </div>
+    </section>
+
+    <!-- KIOSK -->
+    <section id="view-kiosk" class="hidden">
+      <h1>Chấm công thử bằng webcam</h1>
+      <p class="sub">Trình duyệt gửi ảnh lên server mỗi 2 giây, đúng như ESP32-CAM gửi. Nhìn thẳng vào camera.</p>
+      <div class="cam-wrap">
+        <div><video id="kiosk-video" autoplay playsinline muted></video>
+          <div class="toolbar" style="margin-top:10px"><button class="btn primary" id="btn-kiosk">Bật camera</button><label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="kiosk-record" checked /> Ghi chấm công</label></div></div>
+        <div class="grid"><div class="result info" id="kiosk-result">Chưa bật camera</div>
+          <div class="card mono" id="kiosk-raw" style="white-space:pre-wrap;max-height:300px;overflow:auto">—</div></div>
+      </div>
+    </section>
+
+    <!-- IOT -->
+    <section id="view-iot" class="hidden">
+      <h1>Thiết bị &amp; IoT platform</h1>
+      <p class="sub">Thiết bị ESP32-CAM đã kết nối và sự kiện đẩy lên ThingsBoard qua MQTT.</p>
+      <div class="grid" style="grid-template-columns:1fr 1fr">
+        <div class="card"><strong>Kết nối ThingsBoard</strong><div id="iot-status" style="margin-top:10px"></div></div>
+        <div class="card"><strong>Thiết bị ESP32-CAM</strong>
+          <table style="margin-top:8px"><thead><tr><th>ID</th><th>Lần cuối</th><th class="num">Số khung hình</th></tr></thead><tbody id="dev-body"></tbody></table></div>
+      </div>
+      <div class="card" style="margin-top:14px"><strong>Sự kiện telemetry gần nhất</strong>
+        <table style="margin-top:8px"><thead><tr><th>Thời gian</th><th>Sự kiện</th><th>Dữ liệu</th></tr></thead><tbody id="iot-body"></tbody></table></div>
+    </section>
+  </main>
+</div>
+
+<dialog id="emp-dialog">
+  <h2 id="emp-dialog-title" style="margin-top:0">Thêm nhân viên</h2>
+  <form id="emp-form" class="form" method="dialog">
+    <label>Mã nhân viên *<input name="code" /><span class="err-text" data-err="code"></span></label>
+    <label>Họ tên *<input name="name" /><span class="err-text" data-err="name"></span></label>
+    <label>Phòng ban<input name="department" /></label>
+    <label>Chức vụ<input name="position" /></label>
+    <label>Email<input name="email" /><span class="err-text" data-err="email"></span></label>
+    <label>Điện thoại<input name="phone" /><span class="err-text" data-err="phone"></span></label>
+    <label>Trạng thái<select name="active"><option value="1">Đang làm</option><option value="0">Nghỉ</option></select></label>
+  </form>
+  <div class="toolbar" style="margin-top:16px"><span class="spacer"></span><button class="btn" id="emp-cancel">Huỷ</button><button class="btn primary" id="emp-save">Lưu</button></div>
+</dialog>
+
+<dialog id="face-dialog">
+  <h2 style="margin-top:0">Đăng ký khuôn mặt: <span id="face-emp-name"></span></h2>
+  <div class="cam-wrap" style="grid-template-columns:1fr">
+    <video id="face-video" autoplay playsinline muted></video>
+  </div>
+  <div class="toolbar" style="margin-top:10px">
+    <button class="btn primary" id="face-capture">Chụp &amp; đăng ký</button>
+    <label class="btn" style="display:inline-block">Tải ảnh lên<input type="file" id="face-file" accept="image/*" multiple class="hidden" /></label>
+    <button class="btn danger" id="face-clear">Xoá hết ảnh mặt</button>
+    <span class="spacer"></span><button class="btn" id="face-close">Đóng</button>
+  </div>
+  <div class="result info" id="face-result" style="margin-top:10px">Nhìn thẳng camera, đủ sáng. Chụp 3–5 ảnh ở các góc hơi khác nhau.</div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+<script src="js/utils.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

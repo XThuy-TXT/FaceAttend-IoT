@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bo mạch ảo ESP32-CAM · FaceAttend-IoT</title>
+  <link rel="stylesheet" href="sim.css" />
+</head>
+<body>
+<header>
+  <div><b>Bo mạch ảo ESP32-CAM</b><span class="sub">Mô phỏng phần cứng thiết bị chấm công · chạy offline cùng server</span></div>
+  <div class="hdr-right">
+    <span class="chip" id="state-chip">TẮT NGUỒN</span>
+    <button class="btn power" id="btn-power">Cấp nguồn 5V</button>
+    <a class="btn ghost" href="/web/">← Web quản trị</a>
+  </div>
+</header>
+
+<main>
+  <section class="board-col">
+    <div class="panel">
+      <div class="panel-title">Sơ đồ mạch <span class="hint">bấm vào cảm biến PIR hoặc nút nhấn để kích hoạt</span></div>
+      <svg id="board" viewBox="0 0 760 470" role="img" aria-label="Sơ đồ mạch ESP32-CAM">
+        <defs>
+          <pattern id="holes" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="1.6" fill="#cfc8b8"/></pattern>
+          <filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="7"/></filter>
+        </defs>
+        <!-- breadboard -->
+        <rect x="8" y="8" width="744" height="454" rx="14" fill="#ece6d6"/>
+        <rect x="24" y="24" width="712" height="422" rx="8" fill="url(#holes)"/>
+        <rect x="24" y="36" width="712" height="3" fill="#d9534f" opacity=".6"/>
+        <rect x="24" y="432" width="712" height="3" fill="#3a6fb0" opacity=".6"/>
+        <text x="30" y="31" class="rail">+5V</text><text x="30" y="456" class="rail">GND</text>
+
+        <!-- wires -->
+        <g class="wires" fill="none" stroke-width="3.2" stroke-linecap="round">
+          <path id="w-pir" d="M330 205 H250 V150 H165" stroke="#e0a100"/>
+          <path id="w-btn" d="M330 235 H230 V300 H165" stroke="#2f8fd1"/>
+          <path id="w-ledg" d="M430 205 H520 V120 H585" stroke="#2fa36b"/>
+          <path id="w-ledr" d="M430 235 H545 V205 H585" stroke="#d64545"/>
+          <path id="w-buz" d="M430 265 H520 V320 H585" stroke="#8a5cc7"/>
+          <path d="M380 160 V38" stroke="#d9534f"/>
+          <path d="M380 330 V432" stroke="#3a6fb0"/>
+        </g>
+        <g class="pinlbl">
+          <text x="258" y="199">GPIO13</text><text x="238" y="229">GPIO14</text>
+          <text x="440" y="199">GPIO15</text><text x="440" y="229">GPIO2</text><text x="440" y="259">GPIO12</text>
+        </g>
+
+        <!-- ESP32-CAM -->
+        <g id="esp32">
+          <rect x="330" y="160" width="100" height="170" rx="6" fill="#1f2b26"/>
+          <rect x="336" y="166" width="88" height="40" rx="3" fill="#2d3a34"/>
+          <text x="380" y="190" class="chip-lbl">ESP32-S</text>
+          <rect x="350" y="218" width="60" height="60" rx="4" fill="#0f1512" stroke="#566" />
+          <circle cx="380" cy="248" r="20" fill="#05080a" stroke="#3b4a52" stroke-width="3"/>
+          <circle id="lens-glint" cx="380" cy="248" r="8" fill="#1b3242"/>
+          <circle id="led-flash" cx="400" cy="296" r="7" fill="#d7d2bf"/>
+          <circle id="led-flash-glow" cx="400" cy="296" r="18" fill="#fff8d0" filter="url(#glow)" opacity="0"/>
+          <circle id="led-pwr" cx="346" cy="318" r="4" fill="#3a2020"/>
+          <text x="380" y="322" class="chip-lbl small">AI-Thinker</text>
+          <text x="380" y="345" class="lbl">ESP32-CAM</text>
+        </g>
+
+        <!-- PIR -->
+        <g id="pir" class="clickable" tabindex="0">
+          <rect x="80" y="112" width="86" height="76" rx="6" fill="#2f6b3e"/>
+          <path d="M92 150 a31 31 0 0 1 62 0 Z" fill="#f4f1ea" stroke="#c9c3b5"/>
+          <g stroke="#ddd7c8" stroke-width="1.2" fill="none"><path d="M100 150 a23 23 0 0 1 46 0"/><path d="M108 150 a15 15 0 0 1 30 0"/></g>
+          <circle id="pir-led" cx="152" cy="178" r="4" fill="#3a2020"/>
+          <text x="123" y="208" class="lbl">PIR HC-SR501</text>
+        </g>
+
+        <!-- Button -->
+        <g id="btn" class="clickable" tabindex="0">
+          <rect x="104" y="276" width="54" height="54" rx="6" fill="#30343a"/>
+          <circle id="btn-cap" cx="131" cy="303" r="16" fill="#c43c3c" stroke="#7d2222" stroke-width="2"/>
+          <text x="131" y="350" class="lbl">Nút chấm công</text>
+        </g>
+
+        <!-- LEDs -->
+        <g id="led-green-g">
+          <circle id="led-green-glow" cx="600" cy="120" r="26" fill="#3dff8a" filter="url(#glow)" opacity="0"/>
+          <circle id="led-green" cx="600" cy="120" r="13" fill="#1d5a36" stroke="#0f3a22" stroke-width="2"/>
+          <text x="640" y="125" class="lbl l">LED xanh</text>
+        </g>
+        <g id="led-red-g">
+          <circle id="led-red-glow" cx="600" cy="205" r="26" fill="#ff4d4d" filter="url(#glow)" opacity="0"/>
+          <circle id="led-red" cx="600" cy="205" r="13" fill="#5e1f1f" stroke="#3a1010" stroke-width="2"/>
+          <text x="640" y="210" class="lbl l">LED đỏ</text>
+        </g>
+        <!-- Buzzer -->
+        <g id="buzzer">
+          <circle cx="602" cy="320" r="22" fill="#1d1f22"/>
+          <circle cx="602" cy="320" r="6" fill="#3a3d42"/>
+          <g id="buzz-waves" fill="none" stroke="#8a5cc7" stroke-width="2.5" opacity="0">
+            <path d="M632 304 a24 24 0 0 1 0 32"/><path d="M642 296 a36 36 0 0 1 0 48"/>
+          </g>
+          <text x="602" y="362" class="lbl">Còi (S8050)</text>
+        </g>
+        <!-- resistors -->
+        <g fill="#d8c39a" stroke="#9c8659"><rect x="560" y="114" width="20" height="10" rx="3"/><rect x="560" y="199" width="20" height="10" rx="3"/></g>
+        <text x="570" y="108" class="tiny">220Ω</text><text x="570" y="193" class="tiny">220Ω</text>
+      </svg>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Gói tin vừa gửi <span class="hint">header 16 byte do att_codec tạo, gửi kèm ảnh JPEG</span></div>
+      <div id="packet" class="packet"><span class="muted">Chưa gửi gói tin nào</span></div>
+    </div>
+  </section>
+
+  <section class="side-col">
+    <div class="panel">
+      <div class="panel-title">Ống kính OV2640 <span class="hint">webcam máy tính đóng vai camera</span></div>
+      <div class="cam">
+        <video id="video" autoplay playsinline muted></video>
+        <div class="cam-off" id="cam-off">Camera tắt · cấp nguồn để khởi động</div>
+        <div class="meter"><span>Chuyển động</span><div class="bar"><i id="motion-bar"></i></div><span id="motion-val">0%</span></div>
+      </div>
+      <div class="controls">
+        <label><input type="checkbox" id="auto-pir" checked /> PIR tự động (phát hiện chuyển động từ webcam)</label>
+        <label>Thiết bị <input id="dev-id" value="esp32cam-sim" size="14" /></label>
+        <label>API key <input id="dev-key" value="esp32-demo-key" size="14" /></label>
+      </div>
+    </div>
+
+    <div class="panel result-panel">
+      <div class="panel-title">Kết quả từ server</div>
+      <div id="result" class="result idle">—</div>
+      <div class="stats"><span>Đã gửi: <b id="st-sent">0</b></span><span>Lỗi: <b id="st-fail">0</b></span><span>att_codec: <b>JS</b></span></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Serial Monitor <span class="hint">115200 baud</span></div>
+      <pre id="serial" class="serial"></pre>
+    </div>
+  </section>
+</main>
+
+<script src="/web/js/attcodec.js"></script>
+<script src="/web/js/devicesim.js"></script>
+<script src="sim.js"></script>
+</body>
+</html>

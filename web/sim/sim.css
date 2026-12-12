@@ -1,0 +1,51 @@
+:root { --bg:#f4f5f1; --ink:#1d2320; --muted:#6b736e; --line:#e2e5df; --brand:#0f6e56;
+  --ok:#0f6e56; --okbg:#e5f4ec; --warn:#b86e00; --warnbg:#fff4e0; --err:#b3261e; --errbg:#fdecea; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+header { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 22px; background:#12261f; color:#fff; }
+header .sub { display:block; font-size:12.5px; color:#8fb3a4; margin-top:2px; }
+.hdr-right { display:flex; gap:10px; align-items:center; }
+.chip { font: 600 12px Consolas, monospace; padding:5px 10px; border-radius:99px; background:#2a3b34; color:#b9d3c8; letter-spacing:.5px; }
+.chip.on { background:#1f4a3b; color:#7ff0bf; }
+.btn { font:inherit; font-weight:600; font-size:14px; cursor:pointer; border:1px solid transparent; padding:8px 14px; border-radius:8px; text-decoration:none; }
+.btn.power { background:#e0a100; color:#1d1a10; }
+.btn.power.on { background:#b3261e; color:#fff; }
+.btn.ghost { color:#cfe9df; border-color:#36544a; }
+main { display:grid; grid-template-columns: minmax(520px, 1.35fr) minmax(340px, 1fr); gap:16px; padding:16px 22px; max-width:1400px; margin:0 auto; }
+.panel { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:16px; }
+.panel-title { font-weight:700; font-size:14px; margin-bottom:8px; }
+.hint { font-weight:400; color:var(--muted); font-size:12.5px; margin-left:6px; }
+svg#board { width:100%; height:auto; display:block; }
+svg .lbl { font: 600 12.5px "Segoe UI", sans-serif; fill:#2b2f2c; text-anchor:middle; }
+svg .lbl.l { text-anchor:start; }
+svg .chip-lbl { font: 600 12px Consolas, monospace; fill:#b9c9c1; text-anchor:middle; }
+svg .chip-lbl.small { font-size:9.5px; fill:#7f9389; }
+svg .pinlbl text { font: 600 11px Consolas, monospace; fill:#4a4f4b; }
+svg .rail { font: 600 10px Consolas, monospace; fill:#8b8473; }
+svg .tiny { font: 9px Consolas, monospace; fill:#7b7461; text-anchor:middle; }
+.clickable { cursor:pointer; }
+.clickable:hover > rect:first-child { stroke:#e0a100; stroke-width:3; }
+.clickable:focus { outline:none; }
+.wires path { transition: stroke-width .15s, filter .15s; }
+.wires path.active { stroke-width:6; filter: drop-shadow(0 0 4px rgba(255,200,0,.9)); }
+.cam { position:relative; border-radius:10px; overflow:hidden; background:#06090b; aspect-ratio:4/3; }
+.cam video { width:100%; height:100%; object-fit:cover; transform: scaleX(-1); }
+.cam-off { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#6e7b75; font-size:14px; }
+.meter { position:absolute; left:10px; right:10px; bottom:10px; display:flex; align-items:center; gap:8px; font: 600 11.5px Consolas, monospace; color:#e4efe9; background:rgba(0,0,0,.45); padding:5px 8px; border-radius:6px; }
+.meter .bar { flex:1; height:6px; background:#2c3833; border-radius:3px; overflow:hidden; }
+.meter i { display:block; height:100%; width:0; background:#e0a100; transition: width .2s; }
+.controls { display:grid; gap:6px; margin-top:10px; font-size:13px; color:var(--muted); }
+.controls input[type=text], .controls input:not([type]) { font: 13px Consolas, monospace; padding:4px 6px; border:1px solid var(--line); border-radius:6px; }
+.result { padding:12px 14px; border-radius:10px; font-weight:700; font-size:16px; min-height:46px; }
+.result.idle { background:#eef0ec; color:var(--muted); }
+.result.green { background:var(--okbg); color:var(--ok); }
+.result.yellow { background:var(--warnbg); color:var(--warn); }
+.result.red { background:var(--errbg); color:var(--err); }
+.stats { display:flex; gap:16px; margin-top:8px; font-size:13px; color:var(--muted); }
+.serial { margin:0; height:230px; overflow:auto; background:#0d1411; color:#9fe1cb; font: 12px/1.5 Consolas, monospace; padding:10px; border-radius:8px; white-space:pre-wrap; }
+.packet { display:flex; flex-wrap:wrap; gap:6px; font: 12.5px Consolas, monospace; }
+.packet .f { border-radius:8px; padding:6px 8px; min-width:70px; }
+.packet .f b { display:block; font-size:11px; font-weight:600; opacity:.75; margin-bottom:2px; font-family:"Segoe UI", sans-serif; }
+.packet .f small { display:block; opacity:.8; margin-top:2px; }
+.muted { color:var(--muted); }
+@media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
