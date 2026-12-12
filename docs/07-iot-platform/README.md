@@ -30,7 +30,7 @@ Server đóng vai **gateway**: ESP32 gửi ảnh cho server (vì phải chạy A
 - **Tiêm phụ thuộc** `client_factory`: test đưa vào client MQTT giả, không cần broker.
 
 ## Triển khai
-1. Cài Docker Desktop → `cd iot/thingsboard && docker compose up -d` → mở `http://localhost:8080`, đăng nhập `tenant@thingsboard.org` / `tenant`.
+1. Cài Docker Desktop → `cd iot/thingsboard` → `docker compose run --rm -e INSTALL_TB=true -e LOAD_DEMO=true thingsboard-ce` (lần đầu) → `docker compose up -d` → mở `http://localhost:8080`, đăng nhập `tenant@thingsboard.org` / `tenant`.
 2. *Devices → +* tạo `FaceAttend-Gateway` → copy **Access token**.
 3. Chạy server với:
    ```bat
