@@ -46,3 +46,13 @@ Tài khoản tạo tự động: `admin / admin123` ở lần chạy đầu; m�
 - Bảng lương **minh hoạ cho đề tài**: chưa trừ BHXH/BHYT/BHTN, thuế TNCN, chưa có tăng ca. Công thức ở tài liệu thiết kế, sửa trong `server/app/hr.py`.
 - Chưa có ca qua đêm (ví dụ 22:00–06:00).
 - Không có ngày lễ: chỉ T7, CN là ngày nghỉ.
+
+## Ảnh màn hình
+| Màn hình | Ảnh |
+|---|---|
+| Web · Bảng lương | ![](../images/v2_bang_luong.png) |
+| Web · Ca làm việc + lịch tuần | ![](../images/v2_ca_lam_viec.png) |
+| Web · Hồ sơ nhân viên mở rộng | ![](../images/v2_ho_so_nv.png) |
+| Web · Trang của tôi (nhân viên) | ![](../images/v2_trang_cua_toi.png) |
+| App PWA · 4 tab | ![](../images/v2_app_4_tab.png) |
+| Trạm RFID ảo · báo động cửa | ![](../images/v2_tram_ao.png) |
