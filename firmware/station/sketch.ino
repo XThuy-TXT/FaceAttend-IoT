@@ -67,12 +67,12 @@ Keypad keypad = Keypad(makeKeymap(keys), rowPins, colPins, 4, 4);
 WiFiClient net;
 PubSubClient mqtt(net);
 
-enum State { IDLE, WAIT_REPLY, ENTER_PIN, SHOW };
-State state = IDLE;
+enum StationState { ST_IDLE, ST_WAIT_REPLY, ST_ENTER_PIN, ST_SHOW };
+StationState state = ST_IDLE;
 int stationIdx = 0;
 String pendingUid = "", pin = "", lastUid = "";
 uint32_t stateSince = 0, lastCardAt = 0, unlockUntil = 0, showUntil = 0;
-bool doorOpen = false, alarm = false;
+bool doorOpen = false, alarmOn = false;
 
 String base() { return String("faceattend/") + TOPIC_ID + "/station/" + STATIONS[stationIdx]; }
 
@@ -94,7 +94,7 @@ void screen(const String &title, const String lines[], int n) {
 }
 
 void idleScreen() {
-  String l[] = {"", "  Moi quet the...", "", alarm ? "!! CANH BAO CUA !!" : (WiFi.isConnected() && mqtt.connected() ? "Online" : "Dang ket noi...")};
+  String l[] = {"", "  Moi quet the...", "", alarmOn ? "!! CANH BAO CUA !!" : (WiFi.isConnected() && mqtt.connected() ? "Online" : "Dang ket noi...")};
   screen(String(STATIONS[stationIdx]) + (stationIdx == 0 ? " Cua chinh" : " P.server"), l, 4);
 }
 
@@ -122,7 +122,7 @@ void publishScan(const String &uid, const String &p) {
   String out;
   serializeJson(d, out);
   mqtt.publish((base() + "/scan").c_str(), out.c_str());
-  state = WAIT_REPLY;
+  state = ST_WAIT_REPLY;
   stateSince = millis();
   String l[] = {"The " + uid, "", "Dang kiem tra...", p.length() ? "(da gui PIN)" : ""};
   screen("DANG XU LY", l, 4);
@@ -144,18 +144,18 @@ void onMessage(char *topic, byte *payload, unsigned int len) {
   Serial.printf("[reply] %s\n", decision.c_str());
 
   if (decision == "ALARM") {
-    alarm = true;
+    alarmOn = true;
     digitalWrite(PIN_ALARM_LED, HIGH);
     screen("!!! CANH BAO !!!", lines, n);
     for (int i = 0; i < 4; i++) beep(150, 1800);
     showUntil = millis() + 4000;
-    state = SHOW;
+    state = ST_SHOW;
     return;
   }
-  if (state != WAIT_REPLY) return;  // trả lời muộn sau khi đã huỷ
+  if (state != ST_WAIT_REPLY) return;  // trả lời muộn sau khi đã huỷ
   if (decision == "NEED_PIN") {
     pin = "";
-    state = ENTER_PIN;
+    state = ST_ENTER_PIN;
     stateSince = millis();
     beep(60);
     pinScreen();
@@ -163,15 +163,15 @@ void onMessage(char *topic, byte *payload, unsigned int len) {
   }
   screen(decision == "GRANTED" ? "MO CUA" : (decision == "DENIED" ? "TU CHOI" : decision), lines, n);
   if (decision == "GRANTED") {
-    alarm = false;
+    alarmOn = false;
     digitalWrite(PIN_ALARM_LED, LOW);
     unlock(d["unlock_ms"] | 5000);
   } else {
     digitalWrite(PIN_ALARM_LED, HIGH);
     beep(80, 900); delay(60); beep(80, 900); delay(60); beep(80, 900);
-    digitalWrite(PIN_ALARM_LED, alarm ? HIGH : LOW);
+    digitalWrite(PIN_ALARM_LED, alarmOn ? HIGH : LOW);
   }
-  state = SHOW;
+  state = ST_SHOW;
   showUntil = millis() + 4000;
 }
 
@@ -184,7 +184,7 @@ void ensureMqtt() {
   if (mqtt.connect(id.c_str())) {
     mqtt.subscribe((String("faceattend/") + TOPIC_ID + "/station/+/reply").c_str());
     Serial.println("MQTT OK, topic " + base());
-    if (state == IDLE) idleScreen();
+    if (state == ST_IDLE) idleScreen();
   }
 }
 
@@ -234,32 +234,32 @@ void loop() {
   if (d != doorOpen) { doorOpen = d; publishDoor(d); Serial.printf("Cua %s\n", d ? "MO" : "DONG"); }
 
   char k = keypad.getKey();
-  if (k == 'A' && (state == IDLE || state == SHOW)) {
+  if (k == 'A' && (state == ST_IDLE || state == ST_SHOW)) {
     stationIdx = 1 - stationIdx;
     beep(40);
-    state = IDLE;
+    state = ST_IDLE;
     idleScreen();
-  } else if (k == 'D' && state == IDLE) {
+  } else if (k == 'D' && state == ST_IDLE) {
     String l[] = {"IP " + WiFi.localIP().toString(), String("MQTT ") + (mqtt.connected() ? "OK" : "--"), TOPIC_ID, "Doi tram: phim A"};
     screen("THONG TIN", l, 4);
-    state = SHOW; showUntil = now + 5000;
-  } else if (state == ENTER_PIN && k) {
+    state = ST_SHOW; showUntil = now + 5000;
+  } else if (state == ST_ENTER_PIN && k) {
     if (k >= '0' && k <= '9' && pin.length() < 8) { pin += k; beep(20); pinScreen(); }
     else if (k == 'C' && pin.length()) { pin.remove(pin.length() - 1); pinScreen(); }
     else if (k == '#' && pin.length() >= 4) publishScan(pendingUid, pin);
-    else if (k == '*') { state = IDLE; idleScreen(); }
+    else if (k == '*') { state = ST_IDLE; idleScreen(); }
   }
 
-  if (state == ENTER_PIN && now - stateSince > PIN_TIMEOUT_MS) { state = IDLE; idleScreen(); }
-  if (state == WAIT_REPLY && now - stateSince > REPLY_TIMEOUT_MS) {
+  if (state == ST_ENTER_PIN && now - stateSince > PIN_TIMEOUT_MS) { state = ST_IDLE; idleScreen(); }
+  if (state == ST_WAIT_REPLY && now - stateSince > REPLY_TIMEOUT_MS) {
     String l[] = {"Khong co phan hoi", "Kiem tra bridge", "va server"};
     screen("MAT KET NOI", l, 3);
     beep(300, 600);
-    state = SHOW; showUntil = now + 3000;
+    state = ST_SHOW; showUntil = now + 3000;
   }
-  if (state == SHOW && now > showUntil) { state = IDLE; idleScreen(); }
+  if (state == ST_SHOW && now > showUntil) { state = ST_IDLE; idleScreen(); }
 
-  if (state == IDLE && mqtt.connected()) {
+  if (state == ST_IDLE && mqtt.connected()) {
     String uid = readUid();
     if (uid.length() && !(uid == lastUid && now - lastCardAt < SAME_CARD_MS)) {
       lastUid = uid; lastCardAt = now;

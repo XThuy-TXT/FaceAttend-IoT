@@ -43,6 +43,7 @@ Chạy tất cả: `run_tests.bat` (Python) và `node --test web/tests/*.test.js
 | ST-02 | **Mọi dây trong diagram.json khớp `#define PIN_…` trong sketch** (18 chân) và RC522 cấp 3,3 V | Đạt |
 | ST-03 | Không trùng chân, không dùng chân flash 6–11, cảm biến cửa ở chân chỉ-vào | Đạt |
 | ST-04 | Topic và thư viện trong sketch khớp bridge và `libraries.txt` | Đạt |
+| ST-12 | Sketch không dùng tên trùng thư viện Arduino (`IDLE`, `alarm`…) – lỗi thật lúc biên dịch lần đầu | Đạt |
 | ST-05…11 | Bridge: GRANTED **ẩn họ tên** (thay bằng mã NV), chuyển PIN, NEED_FACE → webcam → quẹt lại, không có webcam → DENIED, gói tin lỗi / server 401, báo động cửa, vẫn không nhận ra mặt → DENIED | Đạt |
 
 ## Giao diện – JS (`web/tests/hr.test.js`, `stationsim.test.js`, `mobile/tests`)
@@ -62,7 +63,17 @@ Client gửi `Authorization: Bearer` sau khi đăng nhập, 401 trước khi đ�
 ## Kiểm thử giao diện bằng trình duyệt (Playwright, chụp màn hình)
 Đăng nhập admin → 6 màn hình (Tổng quan, Nhân viên, Ca, Nghỉ phép, Bảng lương, Ra vào) → hộp sửa nhân viên → đăng xuất → đăng nhập NV003 → Trang của tôi; PWA 4 tab ở khổ 400 px; trạm ảo: thẻ xanh dương → MỞ CỬA, thẻ vàng ngoài giờ ca → TỪ CHỐI, cửa mở trái phép → CẢNH BÁO. **Không có lỗi JavaScript.**
 
+## Chạy thật trên Wokwi (13/12/2026)
+| Kịch bản | Kết quả trên Wokwi | Nhật ký server |
+|---|---|---|
+| Biên dịch lần 1 | **Lỗi**: `'IDLE' conflicts with a previous declaration` (Keypad.h có enum KeyState IDLE) và `'bool alarm' redeclared` (unistd.h có hàm alarm) | – |
+| Sửa: đổi tên trạng thái thành `ST_IDLE…`, biến `alarmOn`; thêm test ST-12 chặn các tên này | Biên dịch đạt, `WiFi OK`, `MQTT OK` | – |
+| Thẻ xanh dương ở station-01 | OLED `MO CUA`, `Xin chao NV001` (không lộ họ tên), relay đóng 5 s | 12:17:08 Cửa chính – Mở cửa |
+| Phím A → station-02, thẻ xanh dương, PIN 1234 # | `NEED_PIN` → nhập PIN → bridge chụp webcam → không nhận ra mặt → `DENIED` | 12:17:52 Chờ PIN, 12:18:11 Chờ khuôn mặt |
+| Gạt công tắc cửa khi chưa quẹt | LED đỏ, OLED `!!! CANH BAO !!!`, còi | 12:18:22 Cửa bị cạy |
+
+Lưu ý khi thử: phím trên bàn phím Wokwi cần **giữ chuột khoảng nửa giây**; bấm quá nhanh thì thư viện Keypad không kịp nhận.
+
 ## Chưa kiểm thử được (ghi rõ)
-- Sketch `firmware/station` mới kiểm tra sơ đồ chân và giao thức bằng test. Biên dịch thật chạy trên Wokwi (máy chủ không tải được toolchain Arduino).
 - App Flutter: test Dart và `flutter analyze` chạy trên GitHub Actions khi push.
 - Giao diện Desktop (Tkinter) chạy thử trên Windows.

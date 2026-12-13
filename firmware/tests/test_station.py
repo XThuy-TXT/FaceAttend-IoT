@@ -129,3 +129,12 @@ def test_need_face_still_unrecognized_becomes_denied():
                       (200, {"decision": "NEED_FACE", "lines": ["Nguyen Van An"], "employee": EMP, "camera_id": "c1"})])
     out = wb.StationBridge(srv, camera=lambda: b"jpg", log=lambda *_: None).handle_scan("station-02", b'{"uid":"01:02:03:04"}')
     assert out["decision"] == "DENIED" and out["lines"] == ["NV001", "KHONG NHAN RA MAT", "Thu lai"]
+
+
+def test_no_names_that_clash_with_arduino_libraries():
+    """Lỗi thật khi biên dịch lần đầu trên Wokwi (13/12/2026): Keypad.h đã có `IDLE` (enum KeyState)
+    và unistd.h đã có hàm `alarm()`, nên sketch không được tự khai báo các tên này."""
+    src = (ST / "sketch.ino").read_text(encoding="utf-8")
+    code = re.sub(r"/\*.*?\*/|//[^\n]*|\"(?:\\.|[^\"\\])*\"", "", src, flags=re.S)
+    for name in ("IDLE", "PRESSED", "HOLD", "RELEASED", "alarm"):
+        assert not re.search(r"\b%s\b" % name, code), f"'{name}' trùng tên trong thư viện Arduino"

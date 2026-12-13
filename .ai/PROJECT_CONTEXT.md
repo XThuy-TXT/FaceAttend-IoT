@@ -24,7 +24,7 @@ Xem `docs/00-tong-quan/02-kien-truc.md`. Tóm tắt: ESP32-CAM → HTTP → Fast
 ## Trạng thái hiện tại (v2.0, 13/12/2026)
 - Bản 2 thêm quản lý nhân viên: `auth.py`, `hr.py`, `access.py`; mọi API quản trị cần `Authorization: Bearer` (xem ADR-007).
 - 169 test Python + JS đều đạt (xem `docs/10-bao-cao-kiem-thu.md`); 23 test Dart chạy trên GitHub Actions.
-- Trạm RFID `firmware/station` chưa biên dịch lần đầu trên Wokwi (TASK-HR-10).
+- Trạm RFID `firmware/station` đã chạy trên Wokwi 13/12/2026: mở cửa, PIN, khuôn mặt, báo động cửa đều qua bridge tới server.
 - Server, Web, App, Desktop chạy được trên Windows với Python 3.10+.
 - Firmware viết xong nhưng **chưa biên dịch và nạp trên mạch thật**.
 - ThingsBoard: đã test với broker MQTT thật (amqtt) nhưng chưa test với ThingsBoard thật.
