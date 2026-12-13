@@ -16,3 +16,4 @@ mobile_flutter/.dart_tool/
 mobile_flutter/android/
 mobile_flutter/.flutter-plugins*
 mobile_flutter/pubspec.lock
+_update/
