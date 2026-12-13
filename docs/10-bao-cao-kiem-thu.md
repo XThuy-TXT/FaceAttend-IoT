@@ -34,7 +34,7 @@ Ngày chạy: 13/12/2026 (bản 2 – quản lý nhân viên) · Môi trường:
 | `reverse-engineering/tests/test_recon_c.c` | Vi sai mã máy ↔ C tái tạo | 62 880 trường hợp | 0 sai khác |
 | **Tổng** | | **169 ca unit test + 62 880 ca vi sai** | **100%** |
 
-App Flutter có thêm 23 test Dart (`mobile_flutter/test`), chạy bằng `flutter test` trên GitHub Actions. Chi tiết các ca của bản 2 ở [docs/12 · kiểm thử](12-quan-ly-nhan-vien/04-kiem-thu.md).
+App Flutter có thêm 23 test Dart (`mobile_flutter/test`): `flutter analyze` và `flutter test` đều đạt trên GitHub Actions ngày 13/12/2026 (lần chạy 49053181386), và file APK 1.0.2 build thành công. Chi tiết các ca của bản 2 ở [docs/12 · kiểm thử](12-quan-ly-nhan-vien/04-kiem-thu.md).
 
 **Chạy lại trên máy Windows của nhóm** (Python 3.9.9, `D:\FaceAttend-IoT`, `run_tests.bat`, 12/12/2026): 58 đạt, 1 bỏ qua (MQTT e2e cần `amqtt`). Đây là lần chạy trước khi thêm mô phỏng; module mã máy `attcodec.dll` được nạp native.
 

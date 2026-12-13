@@ -14,7 +14,7 @@ Trạng thái: TODO · DOING · DONE. Ưu tiên: P1 (cần cho buổi bảo vệ
 | TASK-RE-04 | P3 | Thay CRC bằng HMAC-SHA256 theo khoá từng thiết bị | Gói bị sửa hoặc giả mạo bị từ chối | att_codec, firmware | TODO |
 | TASK-SIM-01 | P1 | Chạy sketch Wokwi lần đầu (kiểm tra biên dịch) + bridge | SIM-M04..M07 đạt | firmware/wokwi | TODO |
 | TASK-HR-10 | P1 | Chạy trạm `firmware/station` trên Wokwi lần đầu (biên dịch + quẹt thẻ qua bridge) | Thẻ xanh dương → OLED "MO CUA" | firmware/station | TODO |
-| TASK-HR-11 | P1 | Push lên GitHub, xem Actions build APK bản 2 (test Dart lần đầu) | Workflow xanh | mobile_flutter | TODO |
+| TASK-HR-11 | P1 | Push lên GitHub, xem Actions build APK bản 2 (test Dart lần đầu) | Workflow xanh | mobile_flutter | DONE (APK 1.0.2) |
 | TASK-HR-12 | P2 | Bảng lương thật: BHXH 8%/BHYT 1,5%/BHTN 1%, giảm trừ gia cảnh, thuế TNCN luỹ tiến | Có test với bảng lương mẫu | server/app/hr.py | TODO |
 | TASK-HR-13 | P2 | Ca qua đêm (22:00–06:00) và ngày lễ | Test chấm công 23:50 → 06:05 | hr.py, attendance.py | TODO |
 | TASK-HR-14 | P2 | Tăng ca (OT) có duyệt | Bảng lương có cột OT | hr.py | TODO |

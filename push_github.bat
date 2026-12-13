@@ -9,6 +9,7 @@ git config --global --get user.email >nul || git config --global user.email "XTh
 git config core.autocrlf true
 git add -A
 git commit -m "Cap nhat tu may Windows" 2>nul
+git pull --rebase origin main
 git push -u origin main
 echo.
 echo Xong. Mo https://github.com/XThuy-TXT/FaceAttend-IoT/actions de xem GitHub build file APK (khoang 10 phut).
