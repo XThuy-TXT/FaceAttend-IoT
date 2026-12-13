@@ -121,3 +121,11 @@ def test_door_forced_alarm_and_normal():
     assert br.handle_door("station-01", b'{"open":0}') is None
     assert srv.calls[1][1] == {"device_id": "station-01", "open": False}
     assert br.handle_door("station-01", b"rac") is None
+
+
+def test_need_face_still_unrecognized_becomes_denied():
+    srv = FakeServer([(200, {"decision": "NEED_FACE", "lines": ["Nguyen Van An"], "employee": EMP, "camera_id": "c1"}),
+                      (200, {"recognized": False, "reason": "no_face"}),
+                      (200, {"decision": "NEED_FACE", "lines": ["Nguyen Van An"], "employee": EMP, "camera_id": "c1"})])
+    out = wb.StationBridge(srv, camera=lambda: b"jpg", log=lambda *_: None).handle_scan("station-02", b'{"uid":"01:02:03:04"}')
+    assert out["decision"] == "DENIED" and out["lines"] == ["NV001", "KHONG NHAN RA MAT", "Thu lai"]

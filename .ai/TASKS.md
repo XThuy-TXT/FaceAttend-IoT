@@ -20,7 +20,7 @@ Trạng thái: TODO · DOING · DONE. Ưu tiên: P1 (cần cho buổi bảo vệ
 | TASK-HR-14 | P2 | Tăng ca (OT) có duyệt | Bảng lương có cột OT | hr.py | TODO |
 | TASK-HR-15 | P3 | Thay token HMAC bằng OAuth2/OIDC khi triển khai thật (ADR-007) | Đăng nhập qua IdP | auth.py | TODO |
 | TASK-HR-16 | P3 | Giới hạn số lần đăng nhập sai (khoá 15 phút) | Test 5 lần sai → 429 | auth.py | TODO |
-| TASK-HR-00 | — | Bản 2: đăng nhập/phân quyền, ca, phép, lương, ra vào RFID, trạm Wokwi + trạm ảo, UI 4 nền tảng | 167 test đạt | server/app/{auth,hr,access}.py, web, mobile, desktop, mobile_flutter, firmware/station | DONE |
+| TASK-HR-00 | — | Bản 2: đăng nhập/phân quyền, ca, phép, lương, ra vào RFID, trạm Wokwi + trạm ảo, UI 4 nền tảng | 169 test đạt | server/app/{auth,hr,access}.py, web, mobile, desktop, mobile_flutter, firmware/station | DONE |
 | TASK-SIM-00 | — | Bo mạch ảo web + Wokwi + bridge + test | 18 test đạt | web/sim, firmware/wokwi, scripts/wokwi_bridge.py | DONE |
 | TASK-CORE-01 | — | Server, AI, CSDL, chấm công | 40+ test đạt | server/ | DONE |
 | TASK-UI-01 | — | Web, App, Desktop | Test JS + desktop đạt | web/, mobile/, desktop/ | DONE |

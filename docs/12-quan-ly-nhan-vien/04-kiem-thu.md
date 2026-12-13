@@ -43,7 +43,7 @@ Chạy tất cả: `run_tests.bat` (Python) và `node --test web/tests/*.test.js
 | ST-02 | **Mọi dây trong diagram.json khớp `#define PIN_…` trong sketch** (18 chân) và RC522 cấp 3,3 V | Đạt |
 | ST-03 | Không trùng chân, không dùng chân flash 6–11, cảm biến cửa ở chân chỉ-vào | Đạt |
 | ST-04 | Topic và thư viện trong sketch khớp bridge và `libraries.txt` | Đạt |
-| ST-05…10 | Bridge: GRANTED **ẩn họ tên** (thay bằng mã NV), chuyển PIN, NEED_FACE → webcam → quẹt lại, không có webcam → DENIED, gói tin lỗi / server 401, báo động cửa | Đạt |
+| ST-05…11 | Bridge: GRANTED **ẩn họ tên** (thay bằng mã NV), chuyển PIN, NEED_FACE → webcam → quẹt lại, không có webcam → DENIED, gói tin lỗi / server 401, báo động cửa, vẫn không nhận ra mặt → DENIED | Đạt |
 
 ## Giao diện – JS (`web/tests/hr.test.js`, `stationsim.test.js`, `mobile/tests`)
 | ID | Kiểm tra | Kết quả |
@@ -53,7 +53,7 @@ Chạy tất cả: `run_tests.bat` (Python) và `node --test web/tests/*.test.js
 | UI-03 | Chuẩn hoá UID giống server (`1:2:3:4` → `01:02:03:04`) | Đạt |
 | UI-04 | PIN, đếm ngày làm việc, kiểm tra đơn nghỉ phía client | Đạt |
 | UI-05 | Nhãn tiếng Việt (loại phép, trạng thái, hợp đồng, vai trò, kết quả ra vào) | Đạt |
-| SS-01…08 | Trạm ảo: thẻ preset; GRANTED mở rồi tự đóng relay; chống quẹt trùng; NEED_PIN (xoá số, chưa đủ 4 số không gửi); NEED_FACE; huỷ/hết giờ PIN; báo động cửa; lỗi server | Đạt |
+| SS-01…09 | Trạm ảo: thẻ preset; GRANTED mở rồi tự đóng relay; chống quẹt trùng; NEED_PIN (xoá số, chưa đủ 4 số không gửi); NEED_FACE; huỷ/hết giờ PIN; báo động cửa; lỗi server; không nhận ra mặt → TỪ CHỐI (lỗi tìm thấy khi chạy thử trên Windows) | Đạt |
 | PW-04, 05 | PWA: phiếu lương 9 dòng, dòng lịch ca | Đạt |
 
 ## Desktop (`desktop/tests`)

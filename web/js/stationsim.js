@@ -74,6 +74,10 @@
         const f = await this.d.face(r.body.camera_id || "esp32cam-01");
         this.log("Khuôn mặt: " + (f.body.recognized ? "nhận ra " + f.body.code : "không nhận ra (" + (f.body.reason || f.status) + ")"));
         r = await this.d.scan(this.station.id, this.uid, pin || undefined);
+        if (r.status === 200 && r.body.decision === "NEED_FACE") {
+          // vẫn chưa có khuôn mặt hợp lệ -> từ chối rõ ràng thay vì treo ở NEED_FACE
+          r = { status: 200, body: { decision: "DENIED", lines: [(r.body.lines || [""])[0], "KHONG NHAN RA MAT", "Thu lai"], reason: "Không xác thực được khuôn mặt" } };
+        }
       }
       return this.reply(r.status === 200 ? r.body : { decision: "ERROR", lines: ["LOI SERVER", "HTTP " + r.status, (r.body && r.body.detail) || ""] });
     }

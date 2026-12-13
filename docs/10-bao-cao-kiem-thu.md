@@ -22,17 +22,17 @@ Ngày chạy: 13/12/2026 (bản 2 – quản lý nhân viên) · Môi trường:
 | `desktop/tests/test_logic.py` | Desktop (logic) | 7 | 7 |
 | `firmware/tests/test_simulator.py` | Firmware (giả lập dòng lệnh) | 3 | 3 |
 | `firmware/tests/test_wokwi.py` | Mô phỏng Wokwi + bridge | 7 | 7 |
-| `firmware/tests/test_station.py` | Trạm RFID: sơ đồ chân + bridge trạm | 10 | 10 |
+| `firmware/tests/test_station.py` | Trạm RFID: sơ đồ chân + bridge trạm | 11 | 11 |
 | `reverse-engineering/tests/test_differential.py` | Kỹ nghệ ngược (vi sai Python) | 5 | 5 |
 | `web/tests/utils.test.js` | Web (JS) | 6 | 6 |
 | `web/tests/attcodec.test.js` | Bo mạch ảo: att_codec JS | 4 | 4 |
 | `web/tests/devicesim.test.js` | Bo mạch ảo: mô hình firmware | 7 | 7 |
 | `web/tests/hr.test.js` | Web: hàm quản lý nhân viên | 6 | 6 |
-| `web/tests/stationsim.test.js` | Trạm ảo: máy trạng thái firmware | 8 | 8 |
+| `web/tests/stationsim.test.js` | Trạm ảo: máy trạng thái firmware | 9 | 9 |
 | `mobile/tests/mobile.test.js` | App (JS) | 5 | 5 |
 | `reverse-engineering/tests/test_att_codec.c` | att_codec C (firmware) | 16 | 16 |
 | `reverse-engineering/tests/test_recon_c.c` | Vi sai mã máy ↔ C tái tạo | 62 880 trường hợp | 0 sai khác |
-| **Tổng** | | **167 ca unit test + 62 880 ca vi sai** | **100%** |
+| **Tổng** | | **169 ca unit test + 62 880 ca vi sai** | **100%** |
 
 App Flutter có thêm 23 test Dart (`mobile_flutter/test`), chạy bằng `flutter test` trên GitHub Actions. Chi tiết các ca của bản 2 ở [docs/12 · kiểm thử](12-quan-ly-nhan-vien/04-kiem-thu.md).
 

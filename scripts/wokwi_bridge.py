@@ -118,6 +118,8 @@ class StationBridge:
             self.log(f"  khuôn mặt qua {cam}: {fbody.get('code') or fbody.get('reason') or fst}")
             st, body = self.call("/api/access/scan", req, None)  # quẹt lại sau khi đã có khuôn mặt
             self.log(f"  quẹt lại -> {body.get('decision', st)}")
+            if st == 200 and body.get("decision") == "NEED_FACE":  # vẫn không nhận ra -> từ chối rõ ràng
+                body = dict(body, decision="DENIED", lines=[(body.get("lines") or [""])[0], "KHONG NHAN RA MAT", "Thu lai"])
         return self.public_reply(st, body)
 
     def handle_door(self, station: str, payload: bytes) -> dict | None:

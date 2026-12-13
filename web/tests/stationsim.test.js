@@ -98,3 +98,11 @@ test("server lỗi -> màn hình LOI", async () => {
   assert.strictEqual(r.screens.at(-1).title, "LOI");
   assert.strictEqual(r.screens.at(-1).lines[1], "HTTP 401");
 });
+
+test("NEED_FACE mà vẫn không nhận ra mặt -> TỪ CHỐI rõ ràng", async () => {
+  const r = rig([ok({ decision: "NEED_FACE", lines: ["An"], camera_id: "esp32cam-01" }),
+    ok({ recognized: false, reason: "no_face" }),
+    ok({ decision: "NEED_FACE", lines: ["An", "Nhin vao camera"], camera_id: "esp32cam-01" })]);
+  assert.strictEqual(await r.st.card("01:02:03:04"), "DENIED");
+  assert.strictEqual(r.screens.at(-1).lines[1], "KHONG NHAN RA MAT");
+});
