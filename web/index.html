@@ -258,7 +258,17 @@
   <div class="toolbar" style="margin-top:16px"><span class="spacer"></span><button class="btn" onclick="this.closest('dialog').close()">Huỷ</button><button class="btn primary" id="zone-save">Lưu</button></div>
 </dialog>
 <div class="toast" id="toast"></div>
+<!-- TRỢ LÝ AI (mọi vai trò) -->
+<button id="ai-fab" class="hidden" title="Trợ lý AI">Trợ lý AI</button>
+<div id="ai-panel" class="hidden" role="dialog" aria-label="Trợ lý AI">
+  <div class="ai-head"><strong>Trợ lý AI</strong><span class="sub" style="margin:0">chạy offline trên máy chủ</span><span class="spacer"></span><button class="btn sm" id="ai-close">Đóng</button></div>
+  <div id="ai-log"></div>
+  <div id="ai-chips"></div>
+  <form id="ai-form" onsubmit="return false"><input id="ai-input" autocomplete="off" placeholder="Ví dụ: viết đơn xin nghỉ ốm ngày mai" maxlength="500" /><button class="btn primary" id="ai-send">Gửi</button></form>
+</div>
+
 <script src="js/utils.js"></script>
+<script src="js/assistant.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

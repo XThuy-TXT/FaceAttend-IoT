@@ -125,3 +125,10 @@ class ApiClient:
 
     def set_pin(self, emp_id: int, pin: str):
         return self._req("PUT", f"/employees/{emp_id}/pin", json_body={"pin": pin})
+
+    # ----- trợ lý AI -----
+    def assistant_chat(self, message: str, state: dict | None = None):
+        return self._req("POST", "/assistant/chat", json_body={"message": message, "state": state})
+
+    def create_my_leave(self, body: dict):
+        return self._req("POST", "/me/leaves", json_body=body)

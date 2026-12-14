@@ -107,3 +107,39 @@ def login_error(user: dict | None) -> str:
     if user.get("role") not in DESKTOP_ROLES:
         return "Tài khoản nhân viên – hãy dùng App điện thoại. Desktop dành cho quản trị/trưởng phòng."
     return ""
+
+
+# ------------------------------------------------------------------ trợ lý AI
+def table_text(columns: list, rows: list, max_width: int = 28) -> str:
+    """Bảng của trợ lý -> chữ căn cột (hiển thị trong ô Text phông đơn cách)."""
+    cells = [[str(c) for c in columns]] + [[str(v) for v in r] for r in rows]
+    cells = [[v if len(v) <= max_width else v[:max_width - 1] + "…" for v in r] for r in cells]
+    widths = [max(len(r[i]) for r in cells) for i in range(len(columns))]
+    line = lambda r: "  ".join(v.ljust(widths[i]) for i, v in enumerate(r)).rstrip()  # noqa: E731
+    return "\n".join([line(cells[0]), "  ".join("-" * w for w in widths)] + [line(r) for r in cells[1:]])
+
+
+def assistant_text(res: dict) -> str:
+    """Câu trả lời của /api/assistant/chat -> chữ thuần (lời đáp + bảng + nháp đơn + nguồn nội quy phụ)."""
+    parts = [res.get("reply", "")]
+    for i, c in enumerate(res.get("cards") or []):
+        if c["type"] == "table":
+            parts.append(c["title"] + "\n" + table_text(c["columns"], c["rows"]))
+        elif c["type"] == "leave_draft":
+            warn = "".join("\n  ! " + w for w in c.get("warnings") or [])
+            parts.append(("Lưu ý:" + warn + "\n\n" if warn else "") + c["letter"])
+        elif c["type"] == "source" and not (i == 0 and res.get("intent") == "policy"):
+            parts.append(f"[Nội quy · {c['title']}]\n{c['text']}")
+    return "\n\n".join(p for p in parts if p)
+
+
+def last_draft(res: dict) -> dict | None:
+    for c in res.get("cards") or []:
+        if c["type"] == "leave_draft":
+            return c
+    return None
+
+
+def leave_request_from_card(card: dict) -> dict:
+    return {"type": card["leave_type"], "day_from": card["day_from"], "day_to": card["day_to"],
+            "reason": card.get("reason", "")}

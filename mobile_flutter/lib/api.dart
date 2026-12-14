@@ -95,6 +95,11 @@ class ApiClient {
 
   Future<void> cancelLeave(int id) async => _post('/me/leaves/$id/cancel');
 
+  /// Trợ lý AI offline trên máy chủ: {intent, reply, cards, suggestions, state}.
+  /// `state` là giá trị server trả về ở câu trước (đang soạn dở đơn nghỉ), gửi lại nguyên vẹn.
+  Future<Map<String, dynamic>> assistantChat(String message, Map<String, dynamic>? state) async =>
+      (await _post('/assistant/chat', {'message': message, 'state': state})) as Map<String, dynamic>;
+
   Future<Map<String, dynamic>?> payslip(String month) async =>
       (await _get('/me/payslip', {'month': month})) as Map<String, dynamic>?;
 

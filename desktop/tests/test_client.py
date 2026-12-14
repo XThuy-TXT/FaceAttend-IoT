@@ -44,6 +44,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(422, {"detail": "Không phát hiện khuôn mặt trong ảnh"})
         if self.path.startswith("/api/employees"):
             return self._send(201, {"id": 2, **json.loads(body)})
+        if self.path.startswith("/api/assistant/chat"):
+            d = json.loads(body)
+            return self._send(200, {"intent": "help", "reply": "chào " + d["message"], "cards": [], "state": d["state"]})
+        if self.path.startswith("/api/me/leaves"):
+            return self._send(201, {"id": 5, "status": "PENDING", **json.loads(body)})
         if self.path.startswith("/api/recognize"):
             return self._send(200, {"recognized": True, "score": 0.8})
 
@@ -110,3 +115,11 @@ def test_login_sets_bearer_token():
         assert c.decide_leave(7, False, "Bận")["status"] == "REJECTED"
     finally:
         srv.shutdown()
+
+
+def test_assistant_chat_and_leave(api):
+    r = api.assistant_chat("An", {"intent": "leave_draft"})
+    assert r["reply"] == "chào An" and r["state"] == {"intent": "leave_draft"}
+    assert json.loads(Handler.calls[-1][3]) == {"message": "An", "state": {"intent": "leave_draft"}}
+    lv = api.create_my_leave({"type": "SICK", "day_from": "2026-12-16", "day_to": "2026-12-16", "reason": "sốt"})
+    assert lv["status"] == "PENDING" and Handler.calls[-1][1] == "/api/me/leaves"

@@ -29,6 +29,8 @@ class Settings:
     mqtt_host: str = field(default_factory=lambda: os.environ.get("FA_MQTT_HOST", ""))
     mqtt_port: int = field(default_factory=lambda: int(os.environ.get("FA_MQTT_PORT", "1883")))
     mqtt_token: str = field(default_factory=lambda: os.environ.get("FA_MQTT_TOKEN", ""))
+    # Trợ lý AI: file nội quy để hỏi đáp (Markdown, mỗi mục một dòng "## Tiêu đề")
+    policy_path: str = field(default_factory=lambda: os.environ.get("FA_POLICY", str(SERVER_DIR / "policy" / "noi-quy.md")))
     mqtt_topic: str = field(default_factory=lambda: os.environ.get("FA_MQTT_TOPIC", "v1/devices/me/telemetry"))
 
 

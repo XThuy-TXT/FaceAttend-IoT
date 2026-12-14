@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api.dart';
 import '../logic.dart';
+import 'assistant_screen.dart';
 import 'checkin_screen.dart';
 import 'hr_tabs.dart';
 import 'setup_screen.dart';
@@ -56,6 +57,7 @@ class _HomeScreenState extends State<HomeScreen> {
       LeaveTab(api: widget.api),
       PayTab(api: widget.api),
       ScheduleTab(api: widget.api, employeeId: _emp['id'] as int),
+      AssistantTab(api: widget.api),
     ];
     return Scaffold(
       appBar: AppBar(
@@ -77,6 +79,7 @@ class _HomeScreenState extends State<HomeScreen> {
           NavigationDestination(icon: Icon(Icons.beach_access), label: 'Nghỉ phép'),
           NavigationDestination(icon: Icon(Icons.payments), label: 'Lương'),
           NavigationDestination(icon: Icon(Icons.calendar_month), label: 'Lịch ca'),
+          NavigationDestination(icon: Icon(Icons.smart_toy_outlined), label: 'Trợ lý'),
         ],
       ),
     );

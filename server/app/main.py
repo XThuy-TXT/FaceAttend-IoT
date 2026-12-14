@@ -18,6 +18,7 @@ from pydantic import BaseModel
 
 from . import attcodec
 from .access import AccessService
+from .assistant import Assistant
 from .attendance import AttendanceService
 from .auth import AuthError, AuthService, hash_secret, load_secret_key
 from .config import ROOT_DIR, Settings, settings as default_settings
@@ -26,7 +27,7 @@ from .face_engine import FaceMatcher, decode_image, image_quality
 from .hr import LEAVE_TYPES, HRError, HRService
 from .iot import IoTPublisher
 
-VERSION = "2.0.0"
+VERSION = "2.1.0"
 
 
 # ------------------------------------------------------------------ models
@@ -62,6 +63,11 @@ class EmployeeUpdate(BaseModel):
     rfid_uid: Optional[str] = None
     annual_leave_days: Optional[float] = None
     shift_id: Optional[int] = None
+
+
+class ChatIn(BaseModel):
+    message: str
+    state: Optional[dict] = None
 
 
 class LoginIn(BaseModel):
@@ -149,6 +155,7 @@ def create_app(cfg: Settings | None = None, engine=None, iot: IoTPublisher | Non
     iot = iot or IoTPublisher(cfg.mqtt_host, cfg.mqtt_port, cfg.mqtt_token, cfg.mqtt_topic)
     auth = AuthService(db, load_secret_key(cfg.db_path))
     access = AccessService(db, hr, att, iot)
+    assistant = Assistant(db, hr, att, auth, cfg.policy_path)
 
     # Khởi tạo dữ liệu nền (an toàn khi chạy lại nhiều lần)
     auth.ensure_admin()
@@ -176,6 +183,7 @@ def create_app(cfg: Settings | None = None, engine=None, iot: IoTPublisher | Non
     app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
     app.state.db, app.state.matcher, app.state.att, app.state.iot = db, matcher, att, iot
     app.state.auth, app.state.hr, app.state.access = auth, hr, access
+    app.state.assistant = assistant
 
     # ---------------- phụ trợ phân quyền ----------------
     def current_user(authorization: str = Header(default="")) -> dict:
@@ -495,6 +503,12 @@ def create_app(cfg: Settings | None = None, engine=None, iot: IoTPublisher | Non
     @app.get("/api/reports/monthly")
     def monthly(month: Optional[str] = None, user: dict = Depends(staff)):
         return monthly_with_leave(month or date.today().strftime("%Y-%m"), dept_scope(user))
+
+    # ---------------- trợ lý AI ----------------
+    @app.post("/api/assistant/chat")
+    def assistant_chat(body: ChatIn, user: dict = Depends(current_user)):
+        """Trợ lý AI offline: hiểu câu tiếng Việt, trả {reply, cards, suggestions, state}. Không tự ghi dữ liệu."""
+        return assistant.chat(user, body.message, body.state)
 
     # ---------------- của tôi (nhân viên) ----------------
     def my_id(user: dict) -> int:

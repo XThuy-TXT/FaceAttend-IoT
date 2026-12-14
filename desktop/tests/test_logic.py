@@ -60,3 +60,33 @@ def test_login_error_by_role():
     assert login_error(None)
     assert login_error({"role": "EMPLOYEE"}).startswith("Tài khoản nhân viên")
     assert login_error({"role": "MANAGER"}) == "" and login_error({"role": "ADMIN"}) == ""
+
+
+# ------------------------------------------------------------------ trợ lý AI
+DRAFT = {"type": "leave_draft", "leave_type": "SICK", "leave_type_label": "Ốm", "day_from": "2026-12-16",
+         "day_to": "2026-12-16", "days": 1, "reason": "Bị sốt", "letter": "ĐƠN XIN NGHỈ PHÉP\nNguyễn Văn An",
+         "warnings": ["Gửi muộn"], "can_submit": True}
+
+
+def test_table_text_aligns_and_truncates():
+    from faceattend_desktop.logic import table_text
+    t = table_text(["Mã", "Họ tên"], [["NV001", "Nguyễn Văn An"], ["NV2", "x" * 40]], max_width=20)
+    lines = t.split("\n")
+    assert lines[0].startswith("Mã     Họ tên") and lines[1].startswith("-----")
+    assert lines[3].endswith("…") and len(lines[3].split("  ")[-1]) == 20
+
+
+def test_assistant_text_and_draft_helpers():
+    from faceattend_desktop.logic import assistant_text, last_draft, leave_request_from_card
+    res = {"intent": "leave_draft", "reply": "Đã soạn đơn", "cards": [DRAFT]}
+    txt = assistant_text(res)
+    assert txt.startswith("Đã soạn đơn") and "! Gửi muộn" in txt and "Nguyễn Văn An" in txt
+    assert last_draft(res) is DRAFT and last_draft({"cards": []}) is None
+    assert leave_request_from_card(DRAFT) == {"type": "SICK", "day_from": "2026-12-16", "day_to": "2026-12-16",
+                                              "reason": "Bị sốt"}
+    pol = {"intent": "policy", "reply": "Theo nội quy…", "cards": [{"type": "source", "title": "A", "text": "a"},
+                                                                  {"type": "source", "title": "B", "text": "b"}]}
+    out = assistant_text(pol)
+    assert "[Nội quy · A]" not in out and "[Nội quy · B]" in out
+    tab = {"reply": "x", "cards": [{"type": "table", "title": "Công", "columns": ["Mã"], "rows": [["NV001"]]}]}
+    assert "Công\nMã" in assistant_text(tab)

@@ -229,3 +229,33 @@ List<(String, String)> payslipRows(Map<String, dynamic>? p) {
   if (d['weekend'] == true) return (label, 'Nghỉ cuối tuần', 'muted');
   return (label, '${d['shift']}', 'ok');
 }
+
+
+/// ---------------------------------------------------------------- Trợ lý AI
+/// Một tin trong khung chat: của người dùng (fromMe) hoặc của trợ lý (kèm các thẻ: bảng, nháp đơn, nội quy).
+class ChatMessage {
+  final bool fromMe;
+  final String text;
+  final List<Map<String, dynamic>> cards;
+  ChatMessage(this.fromMe, this.text, [this.cards = const []]);
+}
+
+/// JSON của /api/assistant/chat -> tin của trợ lý. Hỏi nội quy thì mục đầu tiên đã nằm trong lời đáp, bỏ thẻ trùng.
+ChatMessage botMessage(Map<String, dynamic> res) {
+  final cards = ((res['cards'] as List?) ?? const []).map((c) => Map<String, dynamic>.from(c as Map)).toList();
+  final shown = (res['intent'] == 'policy' && cards.isNotEmpty && cards.first['type'] == 'source')
+      ? cards.sublist(1)
+      : cards;
+  return ChatMessage(false, (res['reply'] ?? '').toString(), shown);
+}
+
+List<String> suggestionsOf(Map<String, dynamic> res) =>
+    ((res['suggestions'] as List?) ?? const []).map((e) => e.toString()).toList();
+
+/// Thẻ nháp đơn nghỉ -> tham số của ApiClient.createLeave(type, dayFrom, dayTo, reason).
+(String, String, String, String) leaveArgsFromCard(Map<String, dynamic> c) => (
+      c['leave_type'] as String,
+      c['day_from'] as String,
+      c['day_to'] as String,
+      (c['reason'] ?? '').toString(),
+    );

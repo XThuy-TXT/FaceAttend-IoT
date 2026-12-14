@@ -17,8 +17,8 @@ from PIL import Image, ImageTk
 
 from .camera import Camera
 from .client import ApiClient, ApiError
-from .logic import (COLORS, STATUS_VI, Throttle, access_row, employee_row, format_result, leave_row, login_error,
-                    payroll_row, scale_to_fit, validate_employee)
+from .logic import (COLORS, STATUS_VI, Throttle, access_row, assistant_text, employee_row, format_result, last_draft,
+                    leave_request_from_card, leave_row, login_error, payroll_row, scale_to_fit, validate_employee)
 
 BRAND = "#0f6e56"
 
@@ -65,6 +65,8 @@ class App(tk.Tk):
         nb.add(self.tab_leave, text="  Duyệt nghỉ phép  ")
         nb.add(self.tab_pay, text="  Bảng lương  ")
         nb.add(self.tab_acc, text="  Ra vào (RFID)  ")
+        self.tab_ai = ttk.Frame(nb)
+        nb.add(self.tab_ai, text="  Trợ lý AI  ")
         self._build_kiosk()
         self._build_emp()
         self._build_att()
@@ -72,8 +74,86 @@ class App(tk.Tk):
         self._build_leave()
         self._build_pay()
         self._build_acc()
+        self._build_ai()
         self.protocol("WM_DELETE_WINDOW", self._close)
         self._login_dialog()
+
+    # ------------------------------------------------------------- trợ lý AI
+    def _build_ai(self):
+        self.ai_state, self.ai_draft = None, None
+        body = ttk.Frame(self.tab_ai)
+        body.pack(fill="both", expand=True, padx=10, pady=8)
+        self.ai_log = tk.Text(body, wrap="word", font=("Consolas", 10), state="disabled", bg="#fbfcfa", relief="flat",
+                              padx=10, pady=8)
+        sb = ttk.Scrollbar(body, command=self.ai_log.yview)
+        self.ai_log.configure(yscrollcommand=sb.set)
+        self.ai_log.tag_configure("me", foreground=BRAND, font=("Segoe UI", 10, "bold"), spacing1=8)
+        self.ai_log.tag_configure("bot", foreground="#1d2320", spacing1=4)
+        self.ai_log.pack(side="left", fill="both", expand=True)
+        sb.pack(side="left", fill="y")
+        self.ai_chips = ttk.Frame(self.tab_ai)
+        self.ai_chips.pack(fill="x", padx=10)
+        bar = ttk.Frame(self.tab_ai)
+        bar.pack(fill="x", padx=10, pady=8)
+        self.ai_entry = ttk.Entry(bar)
+        self.ai_entry.pack(side="left", fill="x", expand=True)
+        self.ai_entry.bind("<Return>", lambda e: self.ai_send())
+        ttk.Button(bar, text="Gửi", style="Accent.TButton", command=self.ai_send).pack(side="left", padx=6)
+        self.ai_submit_btn = ttk.Button(bar, text="Gửi đơn nháp", command=self.ai_submit, state="disabled")
+        self.ai_submit_btn.pack(side="left")
+        self.ai_copy_btn = ttk.Button(bar, text="Sao chép đơn", command=self.ai_copy, state="disabled")
+        self.ai_copy_btn.pack(side="left", padx=6)
+        self._ai_write("bot", "Trợ lý AI chạy offline trên máy chủ. Gõ câu hỏi bằng tiếng Việt, ví dụ: "
+                              "\"tổng hợp công hôm nay\", \"có đơn nào chờ duyệt?\", \"đi muộn bị phạt thế nào?\"")
+
+    def _ai_write(self, who: str, text: str):
+        self.ai_log.configure(state="normal")
+        self.ai_log.insert("end", ("Bạn: " if who == "me" else "Trợ lý: ") + text + "\n", who)
+        self.ai_log.configure(state="disabled")
+        self.ai_log.see("end")
+
+    def _ai_chips(self, items):
+        for w in self.ai_chips.winfo_children():
+            w.destroy()
+        for s in items or []:
+            ttk.Button(self.ai_chips, text=s, command=lambda s=s: self.ai_send(s)).pack(side="left", padx=(0, 6))
+
+    def ai_send(self, text: str | None = None):
+        text = (text if text is not None else self.ai_entry.get()).strip()
+        if not text:
+            return
+        self.ai_entry.delete(0, "end")
+        self._ai_write("me", text)
+
+        def ok(res):
+            self.ai_state = res.get("state")
+            self.ai_draft = last_draft(res)
+            can = bool(self.ai_draft and self.ai_draft.get("can_submit"))
+            self.ai_submit_btn.configure(state="normal" if can else "disabled")
+            self.ai_copy_btn.configure(state="normal" if self.ai_draft else "disabled")
+            self._ai_write("bot", assistant_text(res))
+            self._ai_chips(res.get("suggestions"))
+        run_bg(self, lambda: self.api.assistant_chat(text, self.ai_state), ok,
+               lambda e: self._ai_write("bot", "Lỗi: " + (e.detail if isinstance(e, ApiError) else str(e))))
+
+    def ai_submit(self):
+        card = self.ai_draft
+        if not card:
+            return
+        self.ai_submit_btn.configure(state="disabled")
+
+        def ok(_):
+            self.ai_state = None
+            self._ai_write("bot", f"Đã gửi đơn {card['leave_type_label'].lower()} {card['days']} ngày, chờ duyệt.")
+        run_bg(self, lambda: self.api.create_my_leave(leave_request_from_card(card)), ok,
+               lambda e: (self.ai_submit_btn.configure(state="normal"),
+                          messagebox.showerror("Không gửi được", e.detail if isinstance(e, ApiError) else str(e))))
+
+    def ai_copy(self):
+        if self.ai_draft:
+            self.clipboard_clear()
+            self.clipboard_append(self.ai_draft["letter"])
+            self._ai_write("bot", "Đã sao chép nội dung đơn, dán vào Word/email bằng Ctrl+V.")
 
     # ------------------------------------------------------------- đăng nhập
     def _login_dialog(self):

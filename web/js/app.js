@@ -54,7 +54,7 @@ async function doLogin() {
 }
 $("#login-btn").onclick = doLogin;
 $("#login-form").addEventListener("keydown", (e) => { if (e.key === "Enter") doLogin(); });
-$("#btn-logout").onclick = () => { ME = null; showLogin(); };
+$("#btn-logout").onclick = () => { ME = null; $("#ai-panel").classList.add("hidden"); $("#ai-fab").classList.add("hidden"); showLogin(); };
 
 async function afterLogin() {
   const me = await api("/me");
@@ -66,6 +66,7 @@ async function afterLogin() {
     (me.user.department ? " · " + U.escapeHtml(me.user.department) : "");
   go(U.viewsFor(role)[0]);
   if (role !== "EMPLOYEE") refreshLeaveCount();
+  aiReset();
 }
 async function refreshLeaveCount() {
   const n = (await api("/leaves?status=PENDING")).length;
@@ -461,3 +462,55 @@ $("#btn-chpw").onclick = async () => {
   catch (e) { toast("Lỗi: " + e.message); }
 };
 $("#btn-mypin").onclick = () => { if (ME && ME.employee) askPin(ME.employee.id); else toast("Tài khoản không gắn nhân viên"); };
+
+/* ---------- trợ lý AI ---------- */
+const AI = window.FAAssistant;
+let aiState = null, aiCards = [], aiBusy = false;
+function aiReset() {
+  aiState = null; aiCards = []; $("#ai-log").innerHTML = ""; $("#ai-chips").innerHTML = "";
+  $("#ai-fab").classList.remove("hidden");
+}
+function aiAppend(cls, html) {
+  const d = document.createElement("div"); d.className = "ai-msg " + cls; d.innerHTML = html;
+  $("#ai-log").appendChild(d); $("#ai-log").scrollTop = $("#ai-log").scrollHeight; return d;
+}
+async function aiSay(text) {
+  text = (text || "").trim(); if (!text || aiBusy) return;
+  aiBusy = true; $("#ai-input").value = ""; $("#ai-chips").innerHTML = "";
+  aiAppend("me", AI.esc(text));
+  const wait = aiAppend("bot", "<span class='sub' style='margin:0'>Đang suy nghĩ…</span>");
+  try {
+    const res = await api("/assistant/chat", jsonOpts("POST", { message: text, state: aiState }));
+    aiState = res.state || null;
+    wait.innerHTML = AI.replyHtml(res, aiCards.length);
+    aiCards.push(...(res.cards || []));
+    $("#ai-chips").innerHTML = AI.suggestionsHtml(res.suggestions);
+  } catch (e) { wait.innerHTML = "Lỗi: " + AI.esc(e.message); }
+  aiBusy = false; $("#ai-log").scrollTop = $("#ai-log").scrollHeight; $("#ai-input").focus();
+}
+$("#ai-fab").onclick = () => {
+  $("#ai-panel").classList.remove("hidden"); $("#ai-fab").classList.add("hidden"); $("#ai-input").focus();
+  if (!$("#ai-log").children.length) aiSay("Xin chào");
+};
+$("#ai-close").onclick = () => { $("#ai-panel").classList.add("hidden"); $("#ai-fab").classList.remove("hidden"); };
+$("#ai-send").onclick = () => aiSay($("#ai-input").value);
+$("#ai-input").addEventListener("keydown", (e) => { if (e.key === "Enter") aiSay($("#ai-input").value); });
+$("#ai-panel").addEventListener("click", async (ev) => {
+  const t = ev.target;
+  if (t.dataset.aiSay) return aiSay(t.dataset.aiSay);
+  if (t.dataset.aiCopy) {
+    try { await navigator.clipboard.writeText(aiCards[+t.dataset.aiCopy].letter); toast("Đã sao chép đơn"); }
+    catch (e) { toast("Trình duyệt không cho sao chép – hãy bôi đen và Ctrl+C"); }
+    return;
+  }
+  if (t.dataset.aiSubmit) {
+    const card = aiCards[+t.dataset.aiSubmit];
+    t.disabled = true;
+    try {
+      await api("/me/leaves", jsonOpts("POST", AI.leaveRequestFromCard(card)));
+      t.textContent = "Đã gửi"; aiState = null; toast("Đã gửi đơn, chờ trưởng phòng duyệt");
+      aiAppend("bot", "Đã gửi đơn " + AI.esc(card.leave_type_label.toLowerCase()) + " " + card.days + " ngày. Bạn theo dõi ở \"Trang của tôi\" hoặc hỏi mình \"đơn của tôi duyệt chưa?\".");
+      if (loaders.me && !$("#view-me").classList.contains("hidden")) loaders.me();
+    } catch (e) { t.disabled = false; toast("Không gửi được: " + e.message); }
+  }
+});
