@@ -4,6 +4,8 @@
 
 **Bản 2** thêm **quản lý nhân viên**: đăng nhập + phân quyền (quản trị / trưởng phòng / nhân viên), ca làm việc, nghỉ phép có duyệt, bảng lương, và **trạm phần cứng** ESP32 + đầu đọc thẻ RFID RC522 + màn OLED + bàn phím PIN + relay khoá cửa (mô phỏng trên Wokwi và trạm ảo trên web). Xem [`docs/12-quan-ly-nhan-vien/`](docs/12-quan-ly-nhan-vien/01-mo-ta.md).
 
+**Bản 2.1** thêm **trợ lý AI chạy offline** (không cần Internet, không cần API key, chạy được trên máy yếu): nhân viên nhờ viết đơn xin nghỉ, tra phép, công, ca, lương; trưởng phòng nhờ tổng hợp công ca, đơn chờ duyệt, bảng lương; mọi người hỏi nội quy công ty. Có trên Web, Desktop và App Android. Xem [`docs/13-tro-ly-ai/`](docs/13-tro-ly-ai/01-mo-ta.md).
+
 ![Web quản trị](docs/images/web_dash.png)
 
 ## Chạy nhanh trên Windows
@@ -30,6 +32,7 @@
 | 5 | Từ mã nguồn mở dựng ngược yêu cầu chức năng | `docs/06-dung-nguoc-yeu-cau/` |
 | + | Mô phỏng phần cứng (bo mạch ảo offline + Wokwi) | `web/sim/`, `firmware/wokwi/`, `docs/11-mo-phong-phan-cung/` |
 | + | Quản lý nhân viên + trạm phần cứng RFID/OLED/khoá cửa | `server/app/{auth,hr,access}.py`, `firmware/station/`, `web/sim/station.html`, `docs/12-quan-ly-nhan-vien/` |
+| + | Trợ lý AI offline cho người dùng (Naive Bayes + luật + BM25) | `server/app/assistant/`, `server/policy/noi-quy.md`, `docs/13-tro-ly-ai/` |
 | 6 | IoT platform mã nguồn mở | `iot/`, `server/app/iot.py`, `docs/07-iot-platform/` |
 
 ## Cấu trúc

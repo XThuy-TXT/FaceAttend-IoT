@@ -1,6 +1,6 @@
 # 10. Báo cáo kiểm thử
 
-Ngày chạy: 13/12/2026 (bản 2 – quản lý nhân viên) · Môi trường: Linux x86-64, Python 3.13, OpenCV 5.0, Node 22 · Lệnh: `python -m pytest`, `node --test`, `bash reverse-engineering/build.sh`
+Ngày chạy: 15/12/2026 (bản 2.1 – thêm trợ lý AI) · Môi trường: Linux x86-64, Python 3.13, OpenCV 5.0, Node 22 · Lệnh: `python -m pytest`, `node --test`, `bash reverse-engineering/build.sh`
 
 ## Tổng hợp
 
@@ -11,6 +11,7 @@ Ngày chạy: 13/12/2026 (bản 2 – quản lý nhân viên) · Môi trường:
 | `server/tests/test_auth.py` | Đăng nhập, token, phân quyền | 6 | 6 |
 | `server/tests/test_hr.py` | Ca, nghỉ phép, bảng lương | 8 | 8 |
 | `server/tests/test_access.py` | Kiểm soát ra vào RFID/PIN/khuôn mặt | 11 | 11 |
+| `server/tests/test_assistant.py` | Trợ lý AI offline (ngày tháng, ý định, nội quy, soạn đơn, phân quyền) | 62 | 62 |
 | `server/tests/test_attcodec.py` | att_codec (server) | 4 | 4 |
 | `server/tests/test_attendance.py` | Nghiệp vụ chấm công | 8 | 8 |
 | `server/tests/test_db.py` | CSDL | 5 | 5 |
@@ -18,8 +19,8 @@ Ngày chạy: 13/12/2026 (bản 2 – quản lý nhân viên) · Môi trường:
 | `server/tests/test_iot.py` | IoT | 3 | 3 |
 | `server/tests/test_iot_mqtt_e2e.py` | IoT (MQTT thật) | 1 | 1 |
 | `server/tests/test_matcher.py` | AI (so khớp, chất lượng) | 8 | 8 |
-| `desktop/tests/test_client.py` | Desktop (API client + đăng nhập) | 7 | 7 |
-| `desktop/tests/test_logic.py` | Desktop (logic) | 7 | 7 |
+| `desktop/tests/test_client.py` | Desktop (API client + đăng nhập + trợ lý) | 8 | 8 |
+| `desktop/tests/test_logic.py` | Desktop (logic + hiển thị trợ lý) | 9 | 9 |
 | `firmware/tests/test_simulator.py` | Firmware (giả lập dòng lệnh) | 3 | 3 |
 | `firmware/tests/test_wokwi.py` | Mô phỏng Wokwi + bridge | 7 | 7 |
 | `firmware/tests/test_station.py` | Trạm RFID: sơ đồ chân + bridge trạm | 12 | 12 |
@@ -29,12 +30,13 @@ Ngày chạy: 13/12/2026 (bản 2 – quản lý nhân viên) · Môi trường:
 | `web/tests/devicesim.test.js` | Bo mạch ảo: mô hình firmware | 7 | 7 |
 | `web/tests/hr.test.js` | Web: hàm quản lý nhân viên | 6 | 6 |
 | `web/tests/stationsim.test.js` | Trạm ảo: máy trạng thái firmware | 9 | 9 |
+| `web/tests/assistant.test.js` | Web: hiển thị trợ lý AI | 4 | 4 |
 | `mobile/tests/mobile.test.js` | App (JS) | 5 | 5 |
 | `reverse-engineering/tests/test_att_codec.c` | att_codec C (firmware) | 16 | 16 |
 | `reverse-engineering/tests/test_recon_c.c` | Vi sai mã máy ↔ C tái tạo | 62 880 trường hợp | 0 sai khác |
-| **Tổng** | | **170 ca unit test + 62 880 ca vi sai** | **100%** |
+| **Tổng** | | **239 ca unit test + 62 880 ca vi sai** | **100%** |
 
-App Flutter có thêm 23 test Dart (`mobile_flutter/test`): `flutter analyze` và `flutter test` đều đạt trên GitHub Actions ngày 13/12/2026 (lần chạy 49053181386), và file APK 1.0.2 build thành công. Chi tiết các ca của bản 2 ở [docs/12 · kiểm thử](12-quan-ly-nhan-vien/04-kiem-thu.md).
+App Flutter có thêm 26 test Dart (`mobile_flutter/test`, gồm 3 test trợ lý AI): `flutter analyze` (không có lỗi hay cảnh báo, chỉ 7 gợi ý kiểu viết) và `flutter test` đều đạt trên GitHub Actions ngày 15/12/2026 (lần chạy 49343968549), và file APK 1.0.3 build thành công. Chi tiết các ca của bản 2 ở [docs/12 · kiểm thử](12-quan-ly-nhan-vien/04-kiem-thu.md).
 
 **Chạy lại trên máy Windows của nhóm** (Python 3.9.9, `D:\FaceAttend-IoT`, `run_tests.bat`, 12/12/2026): 58 đạt, 1 bỏ qua (MQTT e2e cần `amqtt`). Đây là lần chạy trước khi thêm mô phỏng; module mã máy `attcodec.dll` được nạp native.
 

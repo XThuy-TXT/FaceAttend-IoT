@@ -8,12 +8,13 @@ ESP32-CAM chụp ảnh → server Python (FastAPI) nhận diện bằng YuNet + 
 
 ## Bản đồ thư mục
 ```
-server/app/        # API (main.py), AI (face_engine.py), nghiệp vụ (attendance.py), CSDL (db.py), IoT (iot.py), cầu mã máy (attcodec.py)
+server/app/        # API (main.py), AI (face_engine.py), trợ lý AI (assistant/), nghiệp vụ (attendance.py), CSDL (db.py), IoT (iot.py), cầu mã máy (attcodec.py)
 server/tests/      # pytest – dùng FakeEngine, KHÔNG cần ảnh người thật
 desktop/           # faceattend_desktop/{app,camera,client,logic}.py + tests
 web/  mobile/      # HTML/JS thuần, không build; test bằng node --test
 firmware/          # ESP32-CAM sketch, mạch Wokwi (firmware/wokwi), bộ giả lập Python
 web/sim/           # bo mạch ảo (mô phỏng phần cứng offline)
+server/policy/     # nội quy công ty (Markdown) cho trợ lý AI hỏi đáp; sửa là có hiệu lực ngay
 reverse-engineering/  # module C att_codec, build.sh (biên dịch → objdump → tái tạo → test vi sai)
 iot/               # ThingsBoard docker-compose, dashboard, mosquitto
 docs/              # tài liệu 4 phần + kỹ nghệ ngược + dựng ngược yêu cầu

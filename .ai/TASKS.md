@@ -27,3 +27,8 @@ Trạng thái: TODO · DOING · DONE. Ưu tiên: P1 (cần cho buổi bảo vệ
 | TASK-RE-01 | — | att_codec + dịch ngược + tái tạo + test vi sai | 0 sai khác | reverse-engineering/ | DONE |
 | TASK-RE-02 | — | v1.1 `att_unpack_header_ex` sau phân tích | Gói < 16 byte trả -5 | reverse-engineering/ | DONE |
 | TASK-IOT-00 | — | IoTPublisher + test MQTT thật | Test e2e đạt | server/app/iot.py | DONE |
+| TASK-BOT-00 | P1 | Trợ lý AI offline: soạn đơn nghỉ, tra phép/công/ca/lương, tổng hợp công, hỏi nội quy; chat trên Web, Desktop, App | 182 test Python + JS + Dart xanh | server/app/assistant, docs/13-tro-ly-ai | DONE 15/12/2026 |
+| TASK-BOT-01 | P1 | Cho 3–5 người dùng thật hỏi trợ lý, ghi lại câu bị hiểu sai rồi thêm vào intents.json | ≥ 30 câu thật, độ đúng ≥ 90% (BOT-M03) | server/app/assistant/intents.json | TODO |
+| TASK-BOT-02 | P2 | Trưởng phòng duyệt/từ chối đơn bằng lời ("duyệt đơn của NV003"), có bước xác nhận | Test: nhân viên không duyệt được, không tự duyệt đơn mình | assistant/core.py | TODO |
+| TASK-BOT-03 | P3 | Khi có máy mạnh: LLM cục bộ (Ollama) chỉ viết lại lời trả lời, số liệu vẫn từ trợ lý (ADR-008) | Bật/tắt bằng biến môi trường, tắt thì test cũ vẫn xanh | assistant/ | TODO |
+| TASK-BOT-04 | P3 | Thêm ô chat trợ lý vào PWA `/m` | Dùng lại web/js/assistant.js | mobile/ | TODO |
