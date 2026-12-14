@@ -3,9 +3,9 @@
 | Mục | Nội dung |
 |---|---|
 | Phiên bản bàn giao | v2.0 (quản lý nhân viên + trạm RFID) |
-| Kho mã | (link GitHub của nhóm) |
+| Kho mã | https://github.com/XThuy-TXT/FaceAttend-IoT |
 | Kết quả test | xem docs/10-bao-cao-kiem-thu.md |
-| Việc dang dở | TASK-FW-01, TASK-AI-01, TASK-IOT-01, TASK-HR-10, TASK-HR-11 (xem TASKS.md) |
+| Việc dang dở | TASK-FW-01, TASK-AI-01, TASK-IOT-01 (xem TASKS.md); HR-10 và HR-11 đã xong 13/12/2026 |
 | Tài khoản/khóa cần đổi | `admin/admin123`, mật khẩu mặc định nhân viên `123456`, `FA_SECRET` (hoặc xoá `server/data/secret.key`), `FA_DEVICE_KEY`, token ThingsBoard, mật khẩu WiFi + `TOPIC_ID` trong firmware |
 | Người liên hệ | (tên, email các thành viên) |
 
