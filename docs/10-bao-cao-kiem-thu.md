@@ -38,7 +38,7 @@ Ngày chạy: 15/12/2026 (bản 2.1 – thêm trợ lý AI) · Môi trường: L
 
 App Flutter có thêm 26 test Dart (`mobile_flutter/test`, gồm 3 test trợ lý AI): `flutter analyze` (không có lỗi hay cảnh báo, chỉ 7 gợi ý kiểu viết) và `flutter test` đều đạt trên GitHub Actions ngày 15/12/2026 (lần chạy 49343968549), và file APK 1.0.3 build thành công. Chi tiết các ca của bản 2 ở [docs/12 · kiểm thử](12-quan-ly-nhan-vien/04-kiem-thu.md).
 
-**Chạy lại trên máy Windows của nhóm** (Python 3.9.9, `D:\FaceAttend-IoT`, `run_tests.bat`, 12/12/2026): 58 đạt, 1 bỏ qua (MQTT e2e cần `amqtt`). Đây là lần chạy trước khi thêm mô phỏng; module mã máy `attcodec.dll` được nạp native.
+**Chạy lại trên máy Windows của nhóm** (Python 3.9.9, `D:\FaceAttend-IoT`, `run_tests.bat`, 15/12/2026, bản 2.1): Python 181 đạt, 1 bỏ qua (MQTT e2e cần `amqtt`); JavaScript 36/36 đạt. Module mã máy `attcodec.dll` được nạp native.
 
 Chạy lại với `ATTCODEC_FORCE_PY=1` (ép dùng bản Python tái tạo thay cho mã máy): toàn bộ test server đều đạt, tức hệ thống vẫn đúng khi không nạp được DLL.
 

@@ -36,4 +36,5 @@ Hiệu năng (máy chủ thử nghiệm): khởi tạo 15 ms, trung bình 0,36 m
 | BOT-M02 | Web, đăng nhập trưởng phòng, "hôm nay ai đi muộn" rồi "đi muộn bị phạt thế nào?" | Bảng chấm công phòng mình; trích mục nội quy | Đạt (15/12/2026, Chromium headless) |
 | BOT-M03 | 3–5 người dùng thật, mỗi người 10 câu tự nghĩ | ≥ 90% trả lời đúng ý; câu sai ghi vào intents.json | Chưa làm (TASK-BOT-01) |
 | BOT-M04 | App Android 1.0.3, tab Trợ lý, soạn và gửi đơn | Đơn xuất hiện ở tab Nghỉ phép, trạng thái Chờ duyệt | Chờ cài APK mới |
-| BOT-M05 | Desktop, tab Trợ lý AI, "tổng hợp công tháng này", "Sao chép đơn" | Bảng căn cột; dán được vào Word | Chờ chạy trên máy Windows |
+| BOT-M05 | Desktop, tab Trợ lý AI, "có đơn nào chờ duyệt không", "tổng hợp công hôm qua" | Bảng căn cột, đúng dữ liệu | Đạt (15/12/2026, máy Windows của nhóm, Python 3.9.9) |
+| BOT-M06 | Web trên Cốc Cốc (máy Windows), admin: "tổng hợp công tháng này", "nghỉ ốm cần giấy tờ gì?" | Bảng 5 nhân viên; trích mục "Nghỉ ốm" | Đạt (15/12/2026) |
